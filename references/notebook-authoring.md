@@ -414,9 +414,19 @@ Remote execution can return rich display data to the local notebook without tran
 
 Do not assume a remote result exists locally or that a local file exists remotely.
 
-## Whole-Notebook Execution
+## Document Replay Behavior as the Notebook Evolves
 
-Do not run individual cells or the notebook by default. Only enter execution mode when the user explicitly asks to run the entire named notebook.
+Add a short adjacent English/Chinese Markdown note when the expected behavior in a fresh kernel matters. Write or revise it as the analysis develops and the cost, side effects, or reusable outputs become clear. Project initialization needs no inventory of future cells, and routine cells need no repeated labels.
+
+- **Run in each fresh kernel.** Imports, parameters, input loading, and ordinary lightweight computations restore the variables needed downstream.
+- **Reuse a compatible result.** Name the saved artifact and when it is valid. Make the computation cell or an explicit load cell check compatibility and load the artifact into the variables the following cells expect. Use the existing [scientific signatures](#scientific-signatures-and-minimal-validation) conventions for substantial results. Describe when a cache miss may recompute and when it must stop.
+- **Run explicitly when needed.** For an expensive or side-effecting step, state that automatic replay skips the computation, identify its required completed artifact, and provide the check or load step needed to continue. If the artifact is missing or incompatible, the recovery path stops with that prerequisite. Keep submission or overwrite actions visible as deliberate cell runs.
+
+Write the note as concise operational guidance for the reader. Keep the executable decision in the cell or result-owning helper. Opening a notebook leaves its cells ready for manual execution.
+
+## Explicit Notebook Execution
+
+After an explicit request to run identified cells, run through a target, or run a named notebook, follow [the Jupyter MCP workflow](jupyter-mcp.md) in an enabled project. Whole-notebook style-unification stages retain their specific execution and verification procedure.
 
 Separately authorized focused regression checks for style unification follow [project-style-unification.md](project-style-unification.md). Their authorization covers the specified checks only, not arbitrary notebook cells or unrelated computation.
 

@@ -42,6 +42,7 @@
                 "${workspaceFolder}/README.zh-CN.md",
                 "${workspaceFolder}/src",
                 "${workspaceFolder}/config",
+                "${workspaceFolder}/jupyter",
                 "<ssh-alias>:<absolute-remote-project-root>/"
             ],
             "group": {

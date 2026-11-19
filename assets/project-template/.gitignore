@@ -1,6 +1,5 @@
-# Private local Jupyter startup instructions and runtime state
-/JUPYTER_START.md
-/JUPYTER_START.zh-CN.md
+# Private project Jupyter operations
+/jupyter/
 
 # Private machine-specific settings; keep sanitized examples shareable
 /config/project.yaml

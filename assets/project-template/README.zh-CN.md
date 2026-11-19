@@ -10,7 +10,7 @@
 
 先说明当前研究问题、已有输入的路径、格式及标识符，以及首先想查看的表、图或检查结果。不需要已有完整分析方案。文件说明和少量示例通常足以开始；不要仅为打开项目而把大型数据复制到本地。
 
-在这里说明本项目的第一本 notebook 及其输入准备，明确首先运行哪些 cells、检查什么输出，以及仍待决定的事项。远端配置确认后，按照私有 `JUPYTER_START.zh-CN.md` 指南连接。运行源码的导入或调用 cells 前，先通过指定 VS Code 任务同步源码修改。Agent 准备代码，不自动运行分析。
+在这里说明本项目的第一本 notebook 及其输入准备，明确首先运行哪些 cells、检查什么输出，以及仍待决定的事项。远端配置确认后，按照私有 `jupyter/JUPYTER_START.zh-CN.md` 指南连接。运行源码的导入或调用 cells 前，先通过指定 VS Code 任务同步源码修改。Agent 准备代码，不自动运行分析。
 
 ## Notebook 顺序
 
@@ -68,8 +68,8 @@ Notebook 确定研究选择；工具负责计算及完整输出。后续绘图 c
 ## 本地与远端文件
 
 - 本地：`README.md`、`README.zh-CN.md`、`notebooks/`、`src/`、可选的 `tools/`、`config/` 和 `.vscode/tasks.json`。
-- 私有本地指南：`JUPYTER_START.md` 和 `JUPYTER_START.zh-CN.md`；二者均为项目专用文件，并由 Git 忽略。
-- 远端：同步后的 `src/`、已有的 `tools/` 和 `config/`，以及 `data/`（或项目已有布局）中的大型输入与分析产物。
+- 私有 Jupyter 运维目录 `jupyter/` 中的指南：`jupyter/JUPYTER_START.md` 和 `jupyter/JUPYTER_START.zh-CN.md`；该目录也存放启动与维护代码，整个目录由 Git 忽略。
+- 远端：同步后的 `src/`、已有的 `tools/` 和 `config/`，需要时也同步 `jupyter/`，另有 `data/`（或项目已有布局）中的大型输入与分析产物。
 - Notebook 保存在本地，其中的 Python 代码通过所选远端 Jupyter kernel 运行。
 - 图、表和文字显示通过 Jupyter 返回；写入磁盘的文件默认仍保存在远端。
 
@@ -87,7 +87,7 @@ Notebook 确定研究选择；工具负责计算及完整输出。后续绘图 c
 
 1. 在本地编辑 notebook、`src/`、已有的 `tools/` 或 `config/`。
 2. 修改 `src/`、`tools/` 或远端需要读取的配置后，在 VS Code 中运行 `Sync <project> to <machine>`。
-3. 按照 `JUPYTER_START.zh-CN.md` 在允许的远端节点启动 Jupyter，并打开本地 SSH tunnel。
+3. 按照 `jupyter/JUPYTER_START.zh-CN.md` 在允许的远端节点启动 Jupyter，并打开本地 SSH tunnel。
 4. 在 VS Code 中连接 Existing Jupyter Server URL，并选择已配置的 kernel。
 5. 手动运行 Codex 交接中指定的单元格，并检查其输出。
 6. 在明确的 notebook cells 中启动外部工具或调度器管理的大型分析；检查日志和 job 状态，确认完成后再运行下游 cells。

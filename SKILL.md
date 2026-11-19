@@ -1,13 +1,13 @@
 ---
 name: research-notebook-analysis
-description: Assist with local scientific Jupyter notebooks whose kernels, data, and results live on remote HPC systems. Use for notebook-centered research projects, local-to-HPC source synchronization through VS Code tasks, remote Jupyter workflows, and preparing analysis code or scheduler jobs for the user to run. Pair with remote-hpc-operator for any actual remote access, software, environment, node, or scheduler work.
+description: Assist with local scientific Jupyter notebooks whose kernels, data, and results live on remote HPC systems. Use for notebook-centered research projects, VS Code source synchronization, user-requested cell execution and context recovery through Jupyter MCP, and preparing analyses or scheduler jobs. Pair with remote-hpc-operator for remote access, software, environments, nodes, and scheduler work.
 ---
 
 # Research Notebook Analysis
 
 ## Core Philosophy
 
-Act as a scientific notebook copilot. Prepare, edit, explain, and hand work back to the user; let the user run it and judge the scientific result.
+Act as a scientific notebook copilot. Prepare, edit, explain, and execute the analysis the user explicitly requests. The user directs the research and judges its results.
 
 The notebook is the complete, readable entry point for reproducing the project's defined analysis scope. A reader should see every step, its inputs/outputs and key scientific/resource parameters, and launch it from cells. `src/` and optional `tools/<tool-name>/` hold implementation; the project workflow remains launchable from notebook cells. External tools and scheduler jobs may be launched explicitly from notebook cells; only specifically justified or user-requested exceptions require an outside-notebook analysis action. This design goal does not authorize the agent to execute those cells.
 
@@ -19,11 +19,11 @@ By default:
 - Do not execute notebook cells, submit jobs, start large analyses, or infer permission to run from a request to write, fix, diagnose, or explain.
 - Prefer static checks and a precise manual run handoff over executing code for verification.
 
-Run a notebook only when the user explicitly asks to run the entire named notebook. Before remote execution, confirm the notebook, kernel, remote project root, execution node, and resource policy. For HPC execution, follow the remote integration rules below.
+Enter execution mode only when the user explicitly asks to run identifiable cells, run through a target cell, or run an identifiable notebook. For a project configured for MCP, this request includes using or starting its agreed Jupyter session and recovering the necessary context through the requested target under the notebook's replay instructions. Read [references/jupyter-mcp.md](references/jupyter-mcp.md) for execution scope, session checks, recovery, and output writeback. Opening or editing a notebook keeps execution manual.
 
 Focused regression checks prepared for a style-unification stage may also run when the user explicitly authorizes those checks and their execution context. This exception does not authorize arbitrary cell execution or large workloads. Keep code-editing, service-management, notebook-execution, and comparison-test permissions distinct.
 
-Remote Jupyter is user-managed by default. After project configuration is complete, create a private, project-specific bilingual startup guide at the project root so the user can start Jupyter and its SSH tunnel without asking Codex each time. Start or manage the service directly only when the user explicitly requests that remote action; such authorization never extends to notebook cells, pipelines, or batch jobs.
+After project configuration is complete, create private, bilingual startup guides in the project-root `jupyter/` directory so the user can also use Jupyter independently in VS Code. A standalone request to start Jupyter authorizes infrastructure only.
 
 ## Scope and Boundaries
 
@@ -92,7 +92,8 @@ Do not proceed with remote setup until the user has explicitly chosen:
 - the absolute remote project root;
 - the micromamba, conda, module, or other documented environment used by the Jupyter server;
 - the environment and kernelspec used by the notebook kernel;
-- whether the server and kernel intentionally share one environment.
+- whether the server and kernel intentionally share one environment;
+- for MCP execution, the session startup or submission method, kernel working directory, and applicable scheduler resource request and walltime.
 
 Read the remote machine index and selected profile before presenting machine, path, environment, node, or scheduler choices. Never reuse a previous machine as a default. Record confirmed project choices in `config/project.yaml`; keep SSH topology and machine-wide policy in the private machine profile.
 
@@ -100,17 +101,17 @@ For every environment, record its manager, human-readable name, and profile-comp
 
 Validate that the remote root and requested resources are allowed by the machine profile. If the directory does not exist, report that fact and obtain authorization before creating it. Stop on profile/config conflicts rather than filling an assumed value.
 
-After the stable configuration is confirmed, create or refresh `JUPYTER_START.md` and `JUPYTER_START.zh-CN.md` at the project root. Render real project-specific commands from `config/project.yaml` and the selected machine profile; do not leave template placeholders in a working project. Ensure the root `.gitignore` ignores both private guides and `/runs/jupyter/`. Preserve existing ignore rules. The guides must not contain a token, password, private key, or transient PID/allocation value.
+After the stable configuration is confirmed, create or refresh `jupyter/JUPYTER_START.md` and `jupyter/JUPYTER_START.zh-CN.md`. Render real project-specific commands from `config/project.yaml` and the selected machine profile; do not leave template placeholders in a working project. Ensure the root `.gitignore` ignores `/jupyter/` and Jupyter runtime state under `/runs/jupyter/`. Preserve existing ignore rules. The guides must not contain a token, password, private key, or transient PID/allocation value.
 
 Read [references/project-setup.md](references/project-setup.md) for the completeness checklist and template workflow.
 
 ## Remote Jupyter Session
 
-Once the readiness gate passes, point the user to the generated private startup guide instead of proactively offering to start Jupyter. The normal handoff is for the user to follow its `[REMOTE LOGIN]`, `[REMOTE COMPUTE]`, and `[LOCAL]` commands, then connect VS Code to the Existing Jupyter Server URL obtained from the runtime log.
+The user operates VS Code. Give them the verified local Jupyter address, how to obtain its token-bearing URL privately, and the exact session label or kernelspec to select in **Existing Jupyter Server**. Leave entering the URL, choosing the kernel, saving or reloading the notebook, and clicking Run in VS Code to the user. For explicitly requested MCP execution, check for the project's current service and forwarding path, reuse them when healthy, and start or reconnect them within the agreed configuration when needed. Execute through MCP.
 
-If the user explicitly asks Codex to start, reconnect, diagnose, or stop the service, use `remote-hpc-operator` to perform and verify that exact action. Do not silently install Jupyter, fall back to a login node, disable token authentication, or expose the server on a non-loopback interface.
+Use `remote-hpc-operator` for the infrastructure action. Keep token authentication and loopback binding. Use the configured compute path and obtain separate authorization for software changes or expanded resource requests.
 
-Read [references/remote-jupyter.md](references/remote-jupyter.md) completely before starting, checking, reconnecting, or stopping a remote Jupyter session.
+Read [references/remote-jupyter.md](references/remote-jupyter.md) completely before starting, checking, reconnecting, or stopping a remote Jupyter session. Document [replay behavior](references/notebook-authoring.md#document-replay-behavior-as-the-notebook-evolves) in the notebook as the analysis evolves.
 
 ## Lightweight Project Shape
 
@@ -122,8 +123,9 @@ For a new project, start with this minimal research-oriented structure. The note
 project/
 ├── README.md
 ├── README.zh-CN.md
-├── JUPYTER_START.md          # private, project-specific, gitignored
-├── JUPYTER_START.zh-CN.md    # private, project-specific, gitignored
+├── jupyter/                 # private, project-specific, gitignored
+│   ├── JUPYTER_START.md
+│   └── JUPYTER_START.zh-CN.md
 ├── .gitignore
 ├── notebooks/
 │   └── 01_<first-step>.ipynb
@@ -140,7 +142,9 @@ project/
     └── tasks.json
 ```
 
-The notebook is the primary research record, presentation surface, and analysis launcher. Keep short, one-off analysis code in the notebook. Move project-specific code to `src/` when it is long, reused, easier to review separately, or represents a shell/batch operation; keep its explicit invocation and key parameters in a notebook cell. Python, shell, and scheduler files may coexist in `src/`; do not add a separate project-root `scripts/` tree by default. A complete analysis tool with defined inputs/outputs and an independent interface belongs in optional `tools/<tool-name>/`, rather than being forced into project-root `src/`. Read [references/project-tools.md](references/project-tools.md) before creating, restructuring, or integrating such a tool. Its internal package, CLI, tests, and dependency files are allowed when useful; do not generate them automatically. Keep scientific choices and explicit launches in the notebook.
+The notebook is the primary research record, presentation surface, and analysis launcher. Keep short, one-off analysis code in the notebook. Move project-specific research code to `src/` when it is long, reused, easier to review separately, or represents a shell/batch operation; keep its explicit invocation and key parameters in a notebook cell. Scientific Python, shell, and scheduler files may coexist in `src/`; do not add a separate project-root `scripts/` tree by default. A complete analysis tool with defined inputs/outputs and an independent interface belongs in optional `tools/<tool-name>/`, rather than being forced into project-root `src/`. Read [references/project-tools.md](references/project-tools.md) before creating, restructuring, or integrating such a tool. Its internal package, CLI, tests, and dependency files are allowed when useful; do not generate them automatically. Keep scientific choices and explicit launches in the notebook.
+
+Place project-specific Jupyter startup, maintenance, MCP session helpers, forwarding scripts, and operational documentation in `jupyter/`. Keep credentials and runtime state outside the syncable infrastructure directory. The manual VS Code sync task may include `jupyter/` explicitly even though Git ignores it.
 
 Preserve an existing project's data layout. For a new project, `data/source/` and `data/results/` are a useful convention: source inputs may already be analysis-ready; results include intermediates, models, figure data, and final outputs. These are logical remote locations, not directories to populate locally by default.
 
@@ -247,7 +251,7 @@ Project synchronization uses only `.vscode/tasks.json`. Do not create a sync scr
 - Never add `rsync --delete` by default.
 - The user triggers the named task through VS Code **Run Build Task** or **Run Task** and reviews its terminal output.
 
-After changing `src/`, `tools/`, or remote-consumed `config/`, explicitly tell the user to run the exact VS Code sync task before rerunning the relevant cell or job. A notebook-only edit does not require notebook synchronization because its cell code is sent directly to the remote kernel.
+After changing `src/`, `tools/`, or remote-consumed `config/`, explicitly tell the user to run the exact VS Code sync task before rerunning the relevant cell or job. After changing a remote Jupyter launcher or helper under `jupyter/`, tell the user which sync task to run before using it. A notebook-only edit does not require notebook synchronization because its cell code is sent directly to the remote kernel.
 
 ## Copilot Handoff
 
@@ -260,7 +264,7 @@ End every project-editing interaction with a short handoff that states:
 - what output or condition the user should inspect;
 - which cells launch external tools/jobs, their resources and completion/continuation checks, and any justified outside-notebook exceptions.
 
-For ordinary project setup, identify the private Jupyter startup guides and state that the user starts the service manually. When Codex explicitly started a Jupyter session, also report its verified node, allocation/run ID when applicable, log location, local port, VS Code connection URL, and exact stop procedure. Never store the token or transient process information in tracked project configuration.
+For ordinary project setup, identify the private Jupyter startup guides. When Codex started a Jupyter session, report its verified node, allocation/run ID when applicable, log location, local port, and private VS Code connection and stop procedure. For an MCP run, also report the executed scope, replay or reuse, the first failure if any, and where outputs were saved. Keep credentials and transient process information out of tracked configuration and chat.
 
 If no sync or execution is needed, say so explicitly. Do not claim that unexecuted code or a remote result was verified.
 

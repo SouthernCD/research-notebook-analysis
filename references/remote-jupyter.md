@@ -2,29 +2,29 @@
 
 Read this guide completely before starting, reconnecting, diagnosing, or stopping remote Jupyter. Use `remote-hpc-operator` throughout; its machine profile and software policy are authoritative.
 
-This is the escalation path for an explicitly requested agent-operated action. The normal project workflow is user-managed: project setup generates private bilingual `JUPYTER_START` guides containing the verified startup, tunnel, VS Code, and shutdown commands. Do not proactively launch a service when those guides are sufficient.
+Project setup generates private bilingual guides under `jupyter/` with verified startup, forwarding, VS Code, and shutdown instructions. Use this reference for an explicit infrastructure request or as part of an explicitly requested notebook run under [the Jupyter MCP workflow](jupyter-mcp.md).
 
 ## Preconditions and Authorization
 
 Do not start until `config/project.yaml` passes the readiness gate in [project-setup.md](project-setup.md).
 
-When the user explicitly asks Codex to establish the connection, show and confirm:
+Use the already confirmed project configuration for an unchanged connection. Resolve missing or materially changed choices with the user before using them:
 
 - machine profile and remote project root;
 - Jupyter server environment and command;
 - notebook kernelspec and environment;
 - target node role and direct/interactive mode;
-- scheduler resources when applicable;
+- scheduler submission method, resources, and walltime when applicable;
 - local and remote ports.
 
-The user's confirmation authorizes this exact infrastructure setup. It does not authorize notebook cells, analysis commands, pipelines, or batch jobs. If the user does not explicitly request startup, provide or update the private guide and continue preparation without remote changes.
+An explicit cell or notebook run in an MCP-enabled project authorizes use or startup of this agreed infrastructure within its limits. A standalone service request authorizes only its named infrastructure action. During project setup or editing, prepare or update the private guide.
 
 ## Verified Startup Sequence
 
 1. Read the remote machine index, selected profile, software-root index, and relevant environment documentation.
 2. Verify SSH access, the allowed project path, activation scripts, Jupyter executable, intended kernelspec, scheduler mode, and node role using minimal read-only checks.
 3. If the project directory is absent, stop for creation authorization. If Jupyter or an environment is absent or incomplete, stop for environment selection or installation/repair authorization.
-4. If the profile requires an interactive allocation, obtain it using the configured project resources and record its allocation ID and assigned node. Do not substitute a login node when allocation fails.
+4. When the profile requires scheduling, use the agreed service submission method and record the exact job or allocation ID and assigned node. Verify the allowed node role before launching Jupyter. An explicit MCP run first checks for a reusable service, pending job, or missing forward.
 5. Start the server on the verified node, from the remote project root, inside the configured server environment:
 
    ```text
@@ -34,21 +34,21 @@ The user's confirmation authorizes this exact infrastructure setup. It does not 
    Keep token authentication enabled. Add only profile- or version-required arguments; never bind to `0.0.0.0`.
 6. Prefer `remote-hpc-operator` long-task tooling when it is compatible with the verified direct/compute-node topology. For scheduler-owned interactive sessions, use the profile's persistent execution method. Record the exact run/allocation ID, process identity, stdout/stderr location, node, and remote port.
 7. Read the actual server log to confirm the process remains alive and obtain its loopback URL/token. Do not write the token or temporary URL into tracked project files.
-8. Build the SSH forwarding route from the machine profile. The final SSH endpoint must be the node whose loopback interface owns Jupyter. Use the topology-equivalent form of:
+8. Build the forwarding route from the machine profile so it reaches the compute node's Jupyter loopback socket. When the profile allows SSH forwarding directly to that node, use the topology-equivalent form of:
 
    ```text
    ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
      -L <local-port>:127.0.0.1:<remote-port> <verified-final-target>
    ```
 
-   Add ProxyJump or nested-hop behavior only as documented by the profile. Bind the local listener to loopback and keep the tunnel in a managed long-lived local PTY/session.
+   If the compute node is reachable only through the scheduler, use a profile-compatible persistent forwarding step within the assigned allocation, carried over the SSH connection to the login node. Use a single long-lived relay for MCP HTTP and WebSocket connections. Add ProxyJump or nested-hop behavior only as documented by the profile. Bind the Mac listener to loopback and preserve the exact relay process identity.
 9. Verify that the tunnel remains alive, the local port is listening, and `http://127.0.0.1:<local-port>/` reaches the Jupyter server before declaring success.
 
 If any layer fails, stop the later steps, retain exact logs, and diagnose that layer. Do not disable authentication, choose an arbitrary port without updating the project configuration, or fall back to a forbidden node.
 
 ## VS Code Connection
 
-After verification, give the user the current connection URL without persisting it:
+The user configures and runs VS Code. After verification, provide the exact forwarded local address with its port, the private location or command to obtain the token-bearing URL, and the exact kernel or live session label to select. Keep the token out of chat. The URL the user enters has the following form:
 
 ```text
 http://127.0.0.1:<local-port>/?token=<current-token>
@@ -61,10 +61,10 @@ Guide the user through:
 3. choose **Select Another Kernel**;
 4. choose **Existing Jupyter Server**;
 5. enter the verified URL;
-6. select the configured kernelspec/display name;
+6. select the project's existing live notebook session to share an MCP kernel, or the configured kernelspec when starting a new session;
 7. run only the notebook initialization/verification cell when ready.
 
-Ask the user to confirm that hostname, working directory, `sys.executable`, and environment prefix match the verified node, project root, and configured kernel. Do not run further cells unless the user explicitly asks to run the entire notebook.
+Verify that hostname, working directory, `sys.executable`, and environment prefix match the configured kernel and project. For an MCP execution request, continue with the requested scope in the MCP reference.
 
 ## Session Handoff and Shutdown
 
@@ -76,7 +76,7 @@ Report:
 - server environment and selected kernelspec;
 - local and remote ports;
 - whether the local tunnel is currently alive;
-- the VS Code URL containing the current token;
+- how to obtain the current VS Code URL privately;
 - exact steps to stop this tunnel, this Jupyter process, and its allocation when applicable.
 
 Stop only identifiers created for this session. Use `remote-hpc-operator` task checking to recover the exact recorded PID/run metadata, then stop that PID and the exact allocation ID when applicable. Never use broad process matching such as `pkill jupyter`, and never cancel an allocation that may contain unrelated work.

@@ -18,7 +18,7 @@ For a new project, aim for the smallest usable research starting point, not a co
 4. Prepare the first useful numbered notebook, such as input audit, data preparation, or the first justified analysis. Read the notebook/source style references. Follow the first-notebook requirements below; create additional notebooks only when already needed by the current request.
 5. Add only required long/reusable source functions. If a complete independent analysis tool is needed, use `tools/<tool-name>/` following [project-tools.md](project-tools.md); do not create an empty tools scaffold. Adopt `src/plot_style.py` when plotting is needed. Do not create placeholder modules, copy the agent-reference examples, or add a test/package/workflow framework by default.
 6. Use logical `data/source/` and `data/results/` locations, normally remote; create local directories only when a small local file needs them, without `.gitkeep`. Do not download large data or populate the whole data tree merely to demonstrate the structure.
-7. After remote configuration passes readiness, generate project-specific `JUPYTER_START.md` and `JUPYTER_START.zh-CN.md` and ignore both guides plus `/runs/jupyter/`. The user starts the service manually unless explicitly requesting otherwise.
+7. After remote configuration passes readiness, generate `jupyter/JUPYTER_START.md` and `jupyter/JUPYTER_START.zh-CN.md` and ignore `/jupyter/` plus `/runs/jupyter/`. Include the MCP session workflow and live-kernel selection when the project adopts MCP.
 8. Perform static checks, establish the initial local Git snapshot as described below, and hand off the exact sync task, startup guides, first cells to run, expected checks, and outstanding manual operations. Do not run the notebook just to validate initialization.
 
 If necessary input or remote choices are pending, continue independent local planning or documentation but do not prepare runnable remote-dependent code using guessed values. Keep unfinished configuration clearly pending; do not generate placeholder-filled startup guides or report the scaffold ready. Previously confirmed choices for this same project need not be reconfirmed, but another project's settings are not defaults.
@@ -51,7 +51,7 @@ For a genuinely new project, the initialization request authorizes creating a lo
 
 Review the candidate files and ignore rules before staging. Commit shareable code, notebooks, documentation, and sanitized configuration/task examples as needed. Exclude real private machine settings, Jupyter startup guides/runtime state, credentials, large scientific inputs/results, and caches. Generate sanitized `config/project.example.yaml` and `.vscode/tasks.example.json` from the actual structure when real settings are ignored. Do not blindly stage the full directory, force-add ignored files, overwrite the user's staged work, invent Git identity settings, create a remote, or push. Report the initial commit ID; if Git setup/commit is blocked, preserve the prepared files and report the missing archive separately.
 
-Use the template `.gitignore` as the starting point: ignore all of `/data/` (both source and results, regardless of file size), optional top-level `/results/`, `/logs/`, `/runs/`, `.venv/`, Python/notebook caches, private project/task settings, and both startup guides. Git is for code and shareable research documentation, not scientific data or runtime artifacts. If any such paths are already tracked in an existing project, report them; ignore rules do not untrack files, and index changes require user authorization.
+Use the template `.gitignore` as the starting point: ignore all of `/data/` (both source and results, regardless of file size), optional top-level `/results/`, `/logs/`, `/runs/`, `.venv/`, Python/notebook caches, private project/task settings, and `/jupyter/`. Git is for code and shareable research documentation, not scientific data or runtime artifacts. If any such paths are already tracked in an existing project, report them; ignore rules do not untrack files, and index changes require user authorization.
 
 Before handoff, check notebook JSON/schema and unexecuted cell status, source syntax, imports/file references that can be verified locally, paired documentation, and configuration/task consistency. These are static checks; do not claim remote scientific results are verified. Apply the authoring self-review in `SKILL.md`.
 
@@ -88,6 +88,7 @@ Separate language notebook directories are an optional final-publication arrange
 - Jupyter server settings;
 - notebook kernel environment and kernelspec;
 - scheduler and project resource request;
+- optional MCP settings for the loopback document endpoint and startup and cell timeouts;
 - synchronization task label.
 
 Do not store passwords, private keys, Jupyter tokens, or real authentication material. SSH aliases, ProxyJump, software roots, node roles, and cluster-wide limits belong to the private machine profile rather than this project file.
@@ -108,7 +109,13 @@ Required user-confirmed choices are:
 - notebook kernel environment manager, name, activation script, and kernelspec;
 - whether server and kernel environments are intentionally the same;
 - Jupyter local and remote ports;
-- scheduler execution mode and project resource request when an allocation is required.
+- scheduler execution mode, submission method, resource request, and maximum walltime when an allocation is required;
+- whether the project uses MCP, its local document port, and its startup and cell timeout settings when enabled;
+- kernel working directory when it differs from the remote project root.
+
+Use the configured scheduler walltime for the Jupyter session lifetime. The MCP startup wait and cell timeout are separate. Give the local document endpoint a different port from the local forward to the remote server. Keep notebook-specific replay guidance beside the relevant cells as the analysis evolves. Derive the default live-session display name from each notebook's filename stem and use its project-relative path to distinguish notebooks.
+
+For an MCP-enabled project, use one project entry point for checking, starting, and reconnecting Jupyter. Reuse a compatible existing launcher or prepare a small launcher under `jupyter/` as needed. Let both Codex and an optional VS Code startup task call the same entry point. Keep source synchronization an explicit, separate VS Code task.
 
 Use the machine index/profile to present verified options, but require the user to choose the machine, environment, and project root. Do not infer these choices from a previous project or conversation.
 
@@ -126,10 +133,10 @@ Write only stable choices to `config/project.yaml`. Do not write the allocated c
 
 ## Private Jupyter Startup Guide
 
-Create or update both of these root-level files after configuration readiness succeeds:
+Keep the project's Jupyter launchers, maintenance and forwarding scripts, MCP session helpers, and operational READMEs under the project-root `jupyter/` directory. Create or update the paired guides after configuration readiness succeeds:
 
-- `JUPYTER_START.md` in English;
-- `JUPYTER_START.zh-CN.md` in Chinese.
+- `jupyter/JUPYTER_START.md` in English;
+- `jupyter/JUPYTER_START.zh-CN.md` in Chinese.
 
 Keep their headings, facts, commands, warnings, and stop procedure semantically aligned and cross-link them. They are project-local operational guides, not tracked documentation. Each generated guide must contain usable project-specific values derived from `config/project.yaml` and the selected machine profile:
 
@@ -139,9 +146,9 @@ Keep their headings, facts, commands, warnings, and stop procedure semantically 
 - the configured remote and local ports;
 - the scheduler or interactive-allocation step when required;
 - a loopback-only Jupyter command with token authentication retained;
-- a loopback-only SSH tunnel with forwarding-failure detection and keepalive;
+- a loopback-only forwarding route with health checks and keepalive, using the verified SSH or scheduler topology;
 - the runtime log/PID location under `runs/jupyter/`;
-- VS Code **Existing Jupyter Server** and kernelspec selection steps;
+- VS Code **Existing Jupyter Server** steps and selection of an existing notebook session for MCP, or the kernelspec for a new session;
 - exact shutdown instructions for the recorded PID/task/allocation only.
 
 Never put a token, password, private key, current compute node, PID, allocation ID, or temporary URL in these files. Explain how the user reads the current token-bearing URL from the runtime log instead. Never use broad shutdown commands such as `pkill jupyter`.
@@ -149,19 +156,18 @@ Never put a token, password, private key, current compute node, PID, allocation 
 Update the existing root `.gitignore` non-destructively. Preserve all user rules and add this section when missing:
 
 ```gitignore
-# Private local Jupyter startup instructions and runtime state
-/JUPYTER_START.md
-/JUPYTER_START.zh-CN.md
+# Private Jupyter operations and runtime state
+/jupyter/
 /runs/jupyter/
 ```
 
-If either guide is already tracked, `.gitignore` alone will not untrack it. Report that condition and obtain permission before changing the Git index. Do not silently remove a tracked file.
+If a guide or launcher is already tracked, `.gitignore` alone will not untrack it. Report that condition and obtain permission before changing the Git index. Do not silently remove a tracked file.
 
-When adopting an old project, inspect any existing Jupyter instructions before replacing them. Preserve working project-specific topology and scheduler details that agree with the current machine profile, repair unsafe or stale commands, create the missing language partner, and ensure the ignore rules are present.
+When updating an existing project's Jupyter setup, inspect its current guides, launchers, and callers. Move root-level Jupyter guides and Jupyter-only helpers under `src/` into `jupyter/` as part of the authorized update. Preserve working topology and scheduler details, update launch commands, imports, paths and sync operands, and retain the bilingual guide links. Keep the research READMEs at the root. Report any stale remote copies that require separate cleanup.
 
 ## VS Code Sync Task
 
-The template task uses `"type": "process"` to pass an `rsync` argument array directly, avoiding shell quoting for ordinary paths. Use a shell task only when the verified SSH setup genuinely requires shell behavior. Keep source selection explicit: `README.md`, `README.zh-CN.md`, and the existing `src/`, `config/`, and `tools/` directories. The template has no `tools/` operand until an actual tool exists; add it when creating the first tool, and omit any absent source directories. Include tool documentation/dependency files, exclude nested environments, caches, build/install artifacts, logs and runtime state, and follow [project-tools.md](project-tools.md) for details. This avoids scanning or transferring the whole workspace and naturally leaves local notebooks behind.
+The template task uses `"type": "process"` to pass an `rsync` argument array directly, avoiding shell quoting for ordinary paths. Use a shell task only when the verified SSH setup genuinely requires shell behavior. Keep source selection explicit: `README.md`, `README.zh-CN.md`, and the existing `src/`, `config/`, `tools/`, and `jupyter/` directories. The template includes `jupyter/` as an explicit rsync operand even though Git ignores it. Keep it when the project needs the Jupyter files on the HPC system and the directory exists. Add `tools/` when the first tool exists. Omit any absent source directories. Keep tokens, credential files, logs, PIDs, and other runtime state outside synced sources. Include tool documentation/dependency files, exclude nested environments, caches, build/install artifacts, logs and runtime state, and follow [project-tools.md](project-tools.md) for details. This avoids scanning or transferring the whole workspace and naturally leaves local notebooks behind.
 
 When either README changes, update its language partner in the same task. Preserve matching heading order, facts, paths, environment names, resource values, notebook order, and caveats. Natural phrasing may differ between languages; semantic content must not.
 
@@ -181,8 +187,8 @@ After editing `src/`, `tools/`, or remote-consumed configuration, the handoff sh
 
 ## Jupyter Startup Handoff
 
-After configuration becomes ready, summarize the chosen machine, remote root, server environment, kernel, node role, resources, and ports. Tell the user that the private root-level Jupyter guide now contains the manual startup, tunnel, VS Code connection, and shutdown steps.
+After configuration becomes ready, summarize the chosen machine, remote root, server environment, kernel, node role, resources, and ports. Tell the user that the private guides under `jupyter/` now contains the manual startup, tunnel, VS Code connection, and shutdown steps.
 
-Do not proactively ask to launch the service and do not start it merely to validate notebook edits. The user may follow the guide whenever a session is needed. If the user explicitly asks Codex to start or troubleshoot Jupyter, that request authorizes only the displayed infrastructure action, not notebook execution.
+During project setup and editing, leave startup to the user or a later explicit request. An explicit cell or notebook run in an MCP-enabled project can use or start the agreed service. A standalone startup or troubleshooting request authorizes its infrastructure action only.
 
-For an explicitly requested agent-operated startup, tunnel, diagnosis, or shutdown, read [remote-jupyter.md](remote-jupyter.md).
+For an explicitly requested agent-operated startup, tunnel, diagnosis, or shutdown, read [remote-jupyter.md](remote-jupyter.md). For MCP execution and recovery, read [jupyter-mcp.md](jupyter-mcp.md).

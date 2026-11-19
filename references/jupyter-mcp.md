@@ -1,0 +1,31 @@
+# Execute and Resume Notebooks with Jupyter MCP
+
+Read this after the user asks to run cells or a notebook in an MCP-enabled project. Use [remote-jupyter.md](remote-jupyter.md) and `remote-hpc-operator` for service, scheduler, and forwarding operations.
+
+## Resolve the request
+
+- Resolve the exact saved local `.ipynb` and requested code cells before starting. Use a cell ID or a unique notebook marker where available. Resolve positional references against the current saved file. For VS Code edits still in memory, ask the user to save before execution.
+- With a valid live context, execute only the named cells in the requested order, or notebook order when none was specified. For “run through this cell,” continue from the verified execution point through the target, inclusive. A whole-notebook request covers the named notebook. Apply the notebook's documented reuse behavior and the applicable resource limits.
+- For tasks that fall back to replay, the explicit request covers ordinary prerequisite cells through the last target. Separately authorize any prerequisite that would submit an analysis job, overwrite results, or launch an expensive step the user has not agreed to run. If a requested cell calls such a step, check its effects and resource scope against the actual request and machine policy.
+- Check whether the run depends on pending changes to remote-consumed `src/`, `tools/`, `config/`, or `jupyter/`. Keep the project's manual VS Code sync convention. If needed, verify the sync or report the exact task and wait for it before running the changed dependencies.
+
+## Find or start the project's session
+
+1. Read the confirmed settings in `config/project.yaml`. Use the project identity and normalized notebook-relative path to locate its session. Default the human-facing session name to the notebook's filename stem. The configured kernelspec selects the environment. The Jupyter kernel ID identifies the live process. Keep session IDs and other runtime state under the private `runs/jupyter/` path or the machine-approved equivalent.
+2. Verify the project's recorded service, scheduler allocation when applicable, authenticated API, and forwarding path. Reuse a healthy service and repair a missing forward before submitting another job. Distinguish a pending job, an unreachable endpoint, and an expired job. Serialize lookup and startup for the same project so overlapping requests reuse the pending or live job.
+3. If the service is absent or expired, use the project's startup entry point with the agreed submission method, environment, resources, and walltime. Wait for the allocation and authenticated endpoint within the project's queue/startup limit. If the limit expires, report the job ID and status. Recheck that job before any retry. Use the project's verified SSH/Slurm topology. On scheduler-only forwarding routes, keep one persistent relay for HTTP and WebSocket traffic where supported. The CUI test found that starting a separate Slurm step for each connection caused MCP timeouts.
+4. Use local Jupyter MCP with the local collaborative Jupyter document endpoint and the remote execution endpoint reached through the verified loopback forward. Supply tokens privately from the runtime setup. Verify that MCP opens the intended local file and attaches to the validated HPC kernel ID. Tell the user the local Jupyter address, where to retrieve the authenticated URL, and the exact existing live session label to select if they want to share the kernel in VS Code. The user makes the connection in VS Code. Check the node, working directory, and environment for a newly attached kernel before analysis.
+
+## Reuse or restore notebook state
+
+Reuse a healthy kernel when there is reliable evidence that it has the required setup and prerequisite variables from the current inputs and executed source. A saved execution count or old output alone cannot establish live state. Keep enough private runtime provenance to identify the kernel and the executed prerequisite versions. If VS Code also executed cells, use verifiable state from that session where available.
+
+For a missing kernel or invalid context, use a fresh kernel from the configured kernelspec. Upstream changes to already-executed code or inputs can invalidate a live context. If the target cell alone changed and prerequisites remain valid, run the changed cell in the current kernel. Leave other users' work and active executions alone. Coordinate a fresh session with VS Code if the old kernel is still attached.
+
+In the fresh kernel, walk the saved code cells from the beginning through the last target, inclusive. At each step, follow the replay behavior documented beside the cell. Reconstruct required variables through setup or a compatible saved result. A skipped computation still needs its documented load or continuation step before a downstream cell reads its variables. Stop at the first error, missing required artifact, unsafe cache miss, or prerequisite that needs a separate execution decision. Preserve completed outputs and identify the cell and condition that blocked the run.
+
+## Execute and save
+
+- Check for a busy kernel before executing. Use MCP's notebook-cell execution operation with a stable cell ID when supported and the project timeout when configured. Retain outputs on the corresponding cells. Check whether an interrupted request already ran before retrying. Leave a healthy session available for the user's next run until its agreed lifetime ends or the user asks to stop it.
+- Use the same local `.ipynb` as the output record. Check that the saved cell still matches the executed source and verify the written output on disk. Keep unrelated cells and edits intact. If the available save path cannot avoid overwriting a concurrent edit, stage the executed output separately and report the conflict instead of writing over it.
+- Report the notebook and cells executed, any replay or reused result, the first error or stop point, and where outputs were saved. Link the local notebook and show relevant text or figures in Codex when available. If VS Code still shows an older version, tell the user how to reload it from disk after saving their edits. Verify native previews before promising them.

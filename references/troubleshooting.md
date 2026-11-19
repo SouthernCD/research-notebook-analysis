@@ -1,6 +1,6 @@
 # Troubleshooting
 
-For ordinary startup, begin with the project-root private `JUPYTER_START.md` or `JUPYTER_START.zh-CN.md`. These files should reflect the current `config/project.yaml` and machine profile. If they contain placeholders, stale paths, or an obsolete SSH topology, repair both language versions and the root `.gitignore` before diagnosing the runtime service.
+For ordinary startup, begin with the private `jupyter/JUPYTER_START.md` or `jupyter/JUPYTER_START.zh-CN.md`. These files should reflect the current `config/project.yaml` and machine profile. If they contain placeholders, stale paths, or an obsolete SSH topology, repair both language versions and the root `.gitignore` before diagnosing the runtime service.
 
 Use this guide to diagnose the local VS Code to remote Jupyter workflow. Gather evidence from the least invasive layer first; do not change remote state merely to test a theory.
 

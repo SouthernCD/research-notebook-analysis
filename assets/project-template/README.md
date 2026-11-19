@@ -10,7 +10,7 @@ Briefly describe the scientific question addressed by this project. Leave unknow
 
 Start with the current research question, available input paths/formats and identifiers, and the first table, figure, or check you want to inspect. A full analysis plan is not required. File descriptions and small examples are usually enough to begin; do not copy large datasets locally just to open the project.
 
-Identify this project's first notebook and its input preparation here. State which cells to run first, what output to inspect, and any choices still pending. After remote setup is confirmed, follow the private `JUPYTER_START.md` guide to connect. Synchronize source changes with the named VS Code task before running their import/call cells. The agent prepares code; analysis is not run automatically.
+Identify this project's first notebook and its input preparation here. State which cells to run first, what output to inspect, and any choices still pending. After remote setup is confirmed, follow the private `jupyter/JUPYTER_START.md` guide to connect. Synchronize source changes with the named VS Code task before running their import/call cells. The agent prepares code; analysis is not run automatically.
 
 ## Notebook order
 
@@ -68,8 +68,8 @@ The notebook owns the research choices; the tool owns calculation and output com
 ## Local and remote files
 
 - Local: `README.md`, `README.zh-CN.md`, `notebooks/`, `src/`, optional `tools/`, `config/`, and `.vscode/tasks.json`.
-- Private local guides: `JUPYTER_START.md` and `JUPYTER_START.zh-CN.md`; both are project-specific and ignored by Git.
-- Remote: synchronized `src/`, existing `tools/`, and `config/`, plus large source inputs and analysis products under `data/` (or the project's established layout).
+- Private Jupyter operations and guides under `jupyter/`: `jupyter/JUPYTER_START.md` and `jupyter/JUPYTER_START.zh-CN.md`; Git ignores the directory. It holds startup and maintenance code as well as the guides.
+- Remote: synchronized `src/`, existing `tools/`, and `config/`, with `jupyter/` included when its files are needed remotely, plus large source inputs and analysis products under `data/` (or the project's established layout).
 - Notebooks remain local, while their Python code runs through the selected remote Jupyter kernel.
 - Figures, tables, and text displays return through Jupyter; files written to disk remain remote by default.
 
@@ -87,7 +87,7 @@ Remote machine, software, and scheduler rules come from the corresponding `remot
 
 1. Edit notebooks, `src/`, existing `tools/`, or `config/` locally.
 2. After changing `src/`, `tools/`, or remote-consumed configuration, run `Sync <project> to <machine>` in VS Code.
-3. Follow `JUPYTER_START.md` to start Jupyter on the allowed remote node and open the local SSH tunnel.
+3. Follow `jupyter/JUPYTER_START.md` to start Jupyter on the allowed remote node and open the local SSH tunnel.
 4. In VS Code, connect to the Existing Jupyter Server URL and select the configured kernel.
 5. Manually run the cells identified in the Codex handoff and inspect their outputs.
 6. Launch external tools or large scheduler-backed analyses from their explicit notebook cells; inspect logs/job status and confirm completion before downstream cells.

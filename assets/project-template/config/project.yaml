@@ -18,14 +18,21 @@ jupyter:
   kernel:
     kernelspec_name: "<kernelspec-name>"
     display_name: "<kernel-display-name>"
+    working_directory: null # Defaults to remote.project_root.
     environment_manager: "<micromamba-conda-module-or-other>"
     environment_name: "<notebook-kernel-environment-name>"
     activation_script: "<profile-documented-activation-script>"
     same_as_server_environment: "<true-or-false-confirmed-by-user>"
+  mcp:
+    enabled: false
+    document_port: null # Local collaborative Jupyter port when MCP is enabled.
+    startup_wait_seconds: null # Agreed limit for allocation and service readiness.
+    cell_timeout_seconds: null # Agreed execution limit per cell.
 
 scheduler:
   type: "<profile-scheduler-type>"
   mode: "<direct-or-interactive>"
+  submission_method: null # Profile-approved method when using the scheduler.
   partition_or_queue: "<project-partition-or-queue>"
   account: "<project-account>"
   cpus: 1

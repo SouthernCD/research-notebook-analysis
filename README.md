@@ -40,7 +40,11 @@ File locations, data formats, relevant sections, existing outputs, and what you 
 
 Advance one meaningful step at a time. The agent inspects existing materials, explains its understanding and unresolved choices, and prepares notebooks and code. You run the work, inspect the results, and continue the discussion from what you observe. If a method is unclear, ask about its assumptions and scope. If a result is uncertain, ask for a diagnosis or a comparison before expanding the analysis.
 
-You own the research goals, scientific choices, and interpretation. The agent helps express those choices as readable, operable, reproducible analyses. By default, the agent prepares edits and you run and inspect them. If you want the agent to execute an entire notebook, name it and state the execution request explicitly. Actions such as starting Jupyter or installing software also need an explicit request. The companion `remote-hpc-operator` skill governs machine, environment, and resource choices.
+You own the research goals, scientific choices, and interpretation. The agent helps express those choices as readable, operable, reproducible analyses. By default, the agent prepares edits and you run them. In a project configured for Jupyter MCP, you can also explicitly ask the agent to run one or more cells, run through a target cell, or run the entire notebook. The agent reuses or starts the agreed remote session and saves the outputs to the local notebook. The companion `remote-hpc-operator` skill governs machine, environment, and resource choices.
+
+When a new kernel is needed, the agent restores context from the beginning through the target cell. As the research evolves, use brief notes beside the relevant cells to say what should rerun, when saved results can be reused, and which steps require a deliberate run. See the [MCP execution workflow](references/jupyter-mcp.md).
+
+You control VS Code. The agent provides the local Jupyter address, how to retrieve the authenticated URL, and the kernel or live session to select. You enter the URL, choose the kernel, and click Run when working in VS Code.
 
 After an edit, the agent should explain what changed, whether synchronization is needed, which cells to run next, and what output to inspect. Bring actual results, errors, or specific questions back into the conversation. For example: “This distribution differs from what I expected; first check sample alignment and the denominator.” That feedback becomes the starting point for the next step.
 
@@ -49,6 +53,8 @@ After an edit, the agent should explain what changed, whether synchronization is
 This workflow primarily serves projects whose notebooks remain in local VS Code while a remote HPC kernel performs the calculations. Source and configuration are synchronized through manual VS Code tasks. Jupyter returns figures and text for display, while large inputs and results usually remain remote. Once the project is configured, its private Jupyter startup guides help you connect and continue independently.
 
 Notebooks record the analysis and reference supporting environment documentation, data inventories, and source code. The project README explains notebook order and where reproduction begins. Git preserves the evolution of code and research documentation; data and results need to be retained in their actual storage locations. Together, these records keep the research context with the project so later collaboration can continue from the work already done.
+
+Keep project-specific Jupyter launchers, maintenance code, and startup guides under `jupyter/`. Git ignores this directory. The manual VS Code sync task can include it explicitly when the files are needed on HPC. Keep `src/` for research code.
 
 ## Further reading
 
