@@ -1,6 +1,10 @@
 project:
   name: "<project-name>"
 
+workspace:
+  mode: "<shared_local-or-independent_agent>"
+  # For independent_agent, add the agreed Mac handoff settings from the skill.
+
 remote:
   machine_profile: "<machine-id>"
   project_root: "<absolute-remote-project-root>"
@@ -24,7 +28,7 @@ jupyter:
     activation_script: "<profile-documented-activation-script>"
     same_as_server_environment: "<true-or-false-confirmed-by-user>"
   mcp:
-    enabled: false
+    enabled: false # Set true for automatic notebook runs in independent_agent.
     document_port: null # Local collaborative Jupyter port when MCP is enabled.
     startup_wait_seconds: null # Agreed limit for allocation and service readiness.
     cell_timeout_seconds: null # Agreed execution limit per cell.
@@ -41,4 +45,4 @@ scheduler:
   gpus: 0
 
 sync:
-  vscode_task_label: "Sync <project> to <machine>"
+  vscode_task_label: "Sync <project> to <machine>" # Shared mode only.

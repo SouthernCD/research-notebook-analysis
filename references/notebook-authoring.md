@@ -214,7 +214,7 @@ Use `src/` when code is:
 
 Use `tools/<tool-name>/` for a coherent analysis tool with a defined independent interface and its own internal structure; follow [project-tools.md](project-tools.md). Keep project-specific adapters in root `src/` when needed. The tool may expose a CLI, while notebook cells still launch its use in this research workflow.
 
-Functions imported from `src/*.py` or tool packages must not perform work at import time. After a local edit, the user must run the VS Code sync task before rerunning the import/call cell. `%autoreload 2` normally reloads changed modules; use explicit `importlib.reload()` only when autoreload is unsuitable for the package.
+Functions imported from `src/*.py` or tool packages must not perform work at import time. Synchronize edited source to HPC before rerunning the import/call cell. In shared mode the user runs the VS Code task. In [independent mode](independent-agent-workspace.md) the agent deploys the source before the authorized test or run. `%autoreload 2` normally reloads changed modules. Use explicit `importlib.reload()` only when autoreload is unsuitable for the package.
 
 ### External tools and scheduler launch cells
 
@@ -256,6 +256,8 @@ Show only the scientific sample-selection rationale in paired narrative before t
 See [style_examples.py](../assets/project-template/src/style_examples.py) for complete examples of the conventions below. The module is reference material for the agent, not a required project dependency or generated analysis file.
 
 ### Paths, tables, and progress
+
+When an independent-mode run uses a separate HPC source directory, load source and runtime configuration from that verified directory. Keep data and result paths explicit. If the launcher requires the source directory as its working directory, resolve data and result paths from the configured project root.
 
 Prefer string paths built with `os` and f-strings, matching `project_dir = os.getcwd()` and `data_dir = f'{project_dir}/data'`. In remote notebooks, first change to the confirmed configured project root rather than trusting the initial kernel directory. Use `os.makedirs(..., exist_ok=True)` and `os.path.exists()` at the layer owning output creation/reuse; do not add `pathlib` abstractions by default.
 
@@ -426,7 +428,7 @@ Write the note as concise operational guidance for the reader. Keep the executab
 
 ## Explicit Notebook Execution
 
-After an explicit request to run identified cells, run through a target, or run a named notebook, follow [the Jupyter MCP workflow](jupyter-mcp.md) in an enabled project. Whole-notebook style-unification stages retain their specific execution and verification procedure.
+For an in-scope notebook run, follow [the Jupyter MCP workflow](jupyter-mcp.md) in an enabled project. Shared mode requires an explicit run request. Independent mode uses focused execution by default for runnable code changes once [MCP readiness](project-setup.md#configuration-readiness) passes. Whole-notebook style-unification stages retain their specific execution, verification, and delivery procedure.
 
 Separately authorized focused regression checks for style unification follow [project-style-unification.md](project-style-unification.md). Their authorization covers the specified checks only, not arbitrary notebook cells or unrelated computation.
 
@@ -454,4 +456,4 @@ Use a compact form such as:
 手动命令：无。
 ```
 
-If `src/`, `tools/`, or remote-consumed `config/` also changed, replace the sync line with the exact VS Code task and tell the user to sync before rerunning the marked cell. Omit irrelevant lines only when the remaining handoff is still unambiguous. Explicitly state when no sync or run is needed.
+If `src/`, `tools/`, or remote-consumed `config/` also changed, replace the sync line with the applicable handoff. In shared mode, name the exact VS Code task to run before the marked cell. In independent mode, use the sync line for HPC deployment and Mac delivery status even for notebook-only edits. Omit irrelevant lines only when the remaining handoff is still unambiguous. Explicitly state when no sync or run is needed.

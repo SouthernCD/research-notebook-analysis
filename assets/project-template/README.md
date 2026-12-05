@@ -10,7 +10,7 @@ Briefly describe the scientific question addressed by this project. Leave unknow
 
 Start with the current research question, available input paths/formats and identifiers, and the first table, figure, or check you want to inspect. A full analysis plan is not required. File descriptions and small examples are usually enough to begin; do not copy large datasets locally just to open the project.
 
-Identify this project's first notebook and its input preparation here. State which cells to run first, what output to inspect, and any choices still pending. After remote setup is confirmed, follow the private `jupyter/JUPYTER_START.md` guide to connect. Synchronize source changes with the named VS Code task before running their import/call cells. The agent prepares code; analysis is not run automatically.
+Identify this project's first notebook and its input preparation here. State which cells to run first, what output to inspect, and any choices still pending. Describe who synchronizes and runs the code in the selected workspace mode. For interactive connection, follow the private `jupyter/JUPYTER_START.md` after remote setup is confirmed.
 
 ## Notebook order
 
@@ -85,6 +85,8 @@ Remote machine, software, and scheduler rules come from the corresponding `remot
 
 ## Notebook workflow
 
+In a shared local workspace, use the manual steps below. In an independent agent workspace, commit and push Mac edits to the project's incoming branch. The agent adopts those commits before starting, deploys changed source and runs affected code on HPC by default, then pushes the code and notebook with saved outputs to the Mac delivery branch. Open the delivered notebook in VS Code and use HPC SSH access for complete results.
+
 1. Edit notebooks, `src/`, existing `tools/`, or `config/` locally.
 2. After changing `src/`, `tools/`, or remote-consumed configuration, run `Sync <project> to <machine>` in VS Code.
 3. Follow `jupyter/JUPYTER_START.md` to start Jupyter on the allowed remote node and open the local SSH tunnel.
@@ -96,6 +98,6 @@ Reusable steps define expected outputs and load complete, compatible results whe
 
 For a shared repository, provide sanitized project and sync-task examples while keeping real machine-specific settings private.
 
-The project-specific startup guides are generated after remote configuration is verified. Codex starts or manages the service only when explicitly asked.
+The project-specific startup guides are generated after remote configuration is verified. An in-scope notebook run can reuse or start the agreed service.
 
 Project figures use `src/plot_style.py`; call `set_plot_style()` in notebook initialization. Individual figures may vary in size and layout while retaining the shared typography and line widths.

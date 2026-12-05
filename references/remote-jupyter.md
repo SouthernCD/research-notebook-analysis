@@ -2,7 +2,7 @@
 
 Read this guide completely before starting, reconnecting, diagnosing, or stopping remote Jupyter. Use `remote-hpc-operator` throughout; its machine profile and software policy are authoritative.
 
-Project setup generates private bilingual guides under `jupyter/` with verified startup, forwarding, VS Code, and shutdown instructions. Use this reference for an explicit infrastructure request or as part of an explicitly requested notebook run under [the Jupyter MCP workflow](jupyter-mcp.md).
+Project setup generates private bilingual guides under `jupyter/` with verified startup, forwarding, VS Code, and shutdown instructions. Use this reference for an explicit infrastructure request or an in-scope notebook run under [the Jupyter MCP workflow](jupyter-mcp.md).
 
 ## Preconditions and Authorization
 
@@ -15,16 +15,16 @@ Use the already confirmed project configuration for an unchanged connection. Res
 - notebook kernelspec and environment;
 - target node role and direct/interactive mode;
 - scheduler submission method, resources, and walltime when applicable;
-- local and remote ports.
+- forwarding host, client-side port, and HPC server port.
 
-An explicit cell or notebook run in an MCP-enabled project authorizes use or startup of this agreed infrastructure within its limits. A standalone service request authorizes only its named infrastructure action. During project setup or editing, prepare or update the private guide.
+An in-scope cell or notebook run in an MCP-enabled project includes use or startup of this agreed infrastructure within its limits. A standalone service request authorizes only its named infrastructure action. During project setup or editing, prepare or update the private guide.
 
 ## Verified Startup Sequence
 
 1. Read the remote machine index, selected profile, software-root index, and relevant environment documentation.
 2. Verify SSH access, the allowed project path, activation scripts, Jupyter executable, intended kernelspec, scheduler mode, and node role using minimal read-only checks.
 3. If the project directory is absent, stop for creation authorization. If Jupyter or an environment is absent or incomplete, stop for environment selection or installation/repair authorization.
-4. When the profile requires scheduling, use the agreed service submission method and record the exact job or allocation ID and assigned node. Verify the allowed node role before launching Jupyter. An explicit MCP run first checks for a reusable service, pending job, or missing forward.
+4. When the profile requires scheduling, use the agreed service submission method and record the exact job or allocation ID and assigned node. Verify the allowed node role before launching Jupyter. For an MCP run, first check for a reusable service, pending job, or missing forward.
 5. Start the server on the verified node, from the remote project root, inside the configured server environment:
 
    ```text
@@ -41,12 +41,14 @@ An explicit cell or notebook run in an MCP-enabled project authorizes use or sta
      -L <local-port>:127.0.0.1:<remote-port> <verified-final-target>
    ```
 
-   If the compute node is reachable only through the scheduler, use a profile-compatible persistent forwarding step within the assigned allocation, carried over the SSH connection to the login node. Use a single long-lived relay for MCP HTTP and WebSocket connections. Add ProxyJump or nested-hop behavior only as documented by the profile. Bind the Mac listener to loopback and preserve the exact relay process identity.
-9. Verify that the tunnel remains alive, the local port is listening, and `http://127.0.0.1:<local-port>/` reaches the Jupyter server before declaring success.
+   If the compute node is reachable only through the scheduler, use a profile-compatible persistent forwarding step within the assigned allocation, carried over the SSH connection to the login node. Use a single long-lived relay for MCP HTTP and WebSocket connections. Add ProxyJump or nested-hop behavior only as documented by the profile. Bind the listener to loopback on the client-side forwarding host. In independent mode, the agent-side forward serves MCP. Preserve the exact relay process identity.
+9. Verify that the tunnel remains alive, the port is listening, and `http://127.0.0.1:<local-port>/` reaches Jupyter from the client that will connect. A check from the agent shell alone does not prove that a separately hosted MCP service or the user's Mac can connect.
 
 If any layer fails, stop the later steps, retain exact logs, and diagnose that layer. Do not disable authentication, choose an arbitrary port without updating the project configuration, or fall back to a forbidden node.
 
 ## VS Code Connection
+
+In independent mode, the user can open the delivered notebook and inspect its saved outputs directly. For interactive use from the Mac, generate these connection steps using the Mac's own verified route and forward. Reserve the agent-side loopback address for the agent's clients.
 
 The user configures and runs VS Code. After verification, provide the exact forwarded local address with its port, the private location or command to obtain the token-bearing URL, and the exact kernel or live session label to select. Keep the token out of chat. The URL the user enters has the following form:
 
@@ -74,9 +76,9 @@ Report:
 - allocation and/or remote run ID;
 - server stdout/stderr log location;
 - server environment and selected kernelspec;
-- local and remote ports;
-- whether the local tunnel is currently alive;
-- how to obtain the current VS Code URL privately;
+- forwarding host and local and remote ports;
+- whether the client-side tunnel is currently alive;
+- how to obtain the current VS Code URL privately when the Mac has a verified connection;
 - exact steps to stop this tunnel, this Jupyter process, and its allocation when applicable.
 
 Stop only identifiers created for this session. Use `remote-hpc-operator` task checking to recover the exact recorded PID/run metadata, then stop that PID and the exact allocation ID when applicable. Never use broad process matching such as `pkill jupyter`, and never cancel an allocation that may contain unrelated work.

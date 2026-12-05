@@ -14,7 +14,7 @@ Read `config/project.yaml` and the selected `remote-hpc-operator` machine profil
 - Jupyter node and remote/local ports;
 - Jupyter server environment and selected kernelspec;
 - scheduler and active allocation;
-- VS Code sync task label.
+- workspace mode and the relevant transfer path.
 
 Separate verified facts, profile facts, project configuration, and inference.
 
@@ -54,7 +54,7 @@ Additional startup checks:
 
 If imports or configuration appear stale:
 
-1. verify the user ran the named VS Code sync task after the latest local edit;
+1. verify the user ran the named VS Code task in shared mode, or verify the agent's HPC deployment in independent mode;
 2. inspect rsync output for authentication, missing destination, permissions, and transferred filenames;
 3. verify the remote project root exists and contains the expected updated file;
 4. confirm notebook cwd equals the remote project root;
@@ -68,12 +68,16 @@ Common import causes:
 
 - wrong remote cwd;
 - missing project/source/tool package path or a stale installed tool copy;
-- sync task not run or failed;
+- source deployment missing or failed;
 - wrong kernelspec/environment;
 - dependency absent from the documented environment;
 - package state incompatible with autoreload.
 
 If results seem stale despite successful synchronization, inspect the expected output paths and the cache-reuse branch. Verify required files/columns and available input/parameter metadata. Distinguish stale results from stale source code; identify which outputs need explicit recomputation and downstream reruns, without deleting them or launching computation as a diagnostic shortcut.
+
+In independent mode, verify that the actual HPC process loads the recorded source version. Check the imported module and configuration paths for the run, particularly after a queue wait or when reusing a kernel. If another deployment changed the shared directory before the run finished, do not attribute those outputs to the earlier version. See [HPC deployment and execution](independent-agent-workspace.md#deploy-and-run-on-hpc).
+
+Diagnose Mac handoff separately. Check SSH to the Mac bare repository, both expected refs, and the viewing checkout's branch and status. Initialize missing refs only during agreed setup. During normal work, investigate an unexpected missing ref. If MCP still sees old cells after a Git update, verify its document binding to the integrated worktree before running. When execution and output writeback are valid, retry the pending Git step without rerunning HPC. See [Independent Agent Workspace](independent-agent-workspace.md).
 
 For `tools/`, distinguish synchronized source from the package/executable actually loaded; a non-editable installation may still use an older copy. Do not reinstall automatically.
 

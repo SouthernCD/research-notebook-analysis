@@ -17,8 +17,8 @@ do not blindly stage the entire directory, disturb unrelated staged work, force-
 ignored data, or commit private configuration, tokens, logs, or startup guides.
 If the relevant state is already committed, record its commit ID as the baseline.
 
-The unification request authorizes these local snapshots. It does not authorize
-pushing, destructive Git operations, or publishing. If no Git repository exists,
+The unification request authorizes these local snapshots. For independent mode,
+use the review and delivery rules in section 5. If no Git repository exists,
 ask how the user wants to establish the archive before beginning migration.
 If a snapshot cannot be created, preserve current files and report the obstacle
 rather than proceeding with an unprotected rewrite.
@@ -95,9 +95,12 @@ and whether outputs will be written or overwritten. Installation/repair and
 unrelated jobs remain outside that authorization. Reuse sufficient prior explicit
 authorization rather than asking repeatedly.
 
-Follow the manual VS Code synchronization rule: name the exact task and wait for
-the user to synchronize required source/configuration before executing. Direct
-transfer requires a separate explicit request and the remote operator workflow.
+In shared mode, name the manual VS Code synchronization task and wait for the
+user to synchronize required source/configuration before executing. Direct transfer
+in shared mode requires a separate explicit request. In [independent mode](independent-agent-workspace.md),
+deploy the required files through the remote operator workflow before the
+authorized run. Verify notebook readiness and keep the saved notebook and
+comparison outputs available for inspection under section 5.
 
 Once authorized and synchronized, run the whole notebook in order, using its
 normal cell-level result reuse. A notebook that only loads caches verifies the
@@ -122,12 +125,22 @@ failure, comparison outcomes and limits, saved result/figure-data paths, and wha
 the user should inspect. Ask the user to confirm the notebook's presentation and
 scientific results are acceptable. This review is distinct from execution approval.
 
+In independent mode, show the saved outputs and comparisons for review before
+updating the normal delivery branch. If the user explicitly requests a Mac preview,
+commit the preview on a separate agreed review branch and push only that branch.
+Leave the normal delivery branch and its viewing checkout at their accepted version
+during review. Apply the normal checks for files and outputs sent to the Mac.
+
 Wait for explicit acceptance; silence is not approval. Address requested changes
 and rerun affected checks when necessary. After acceptance, create a local commit
 of this stage's notebook and dependency edits, recording the accepted notebook in
 the commit message. Include scientifically useful saved notebook outputs according
 to existing repository practice; keep large data and private runtime state ignored.
 Do not accidentally include unrelated changes.
+
+In independent mode, deliver the accepted stage through the configured Mac
+delivery branch using the [normal delivery checks](independent-agent-workspace.md#save-and-deliver-to-the-mac).
+Report any failed push or checkout update separately from acceptance.
 
 Only after acceptance and a successful snapshot, advance to the next notebook in
 the user-authorized project scope and repeat the process. Preserve a compact

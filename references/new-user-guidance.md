@@ -10,8 +10,9 @@ language and technical level; do not repeat an introduction they already know.
 Begin with a short explanation, adapted rather than pasted verbatim:
 
 > 我可以帮你把研究问题组织成 notebook，准备分析代码、结果保存和绘图。
-> Notebook 在本地编辑，数据和计算通常在远端；代码准备好后，默认由你运行
-> 并检查结果。我们先完成一个明确步骤，再逐步扩展项目。
+> Notebook 在项目工作区编辑，数据和计算通常在 HPC。共享工作区默认由你运行。
+> 如果 agent 使用独立工作区，默认由 agent 同步并运行受影响的代码，再把带输出的
+> notebook 交付到你的 Mac。我们先完成一个明确步骤，再逐步扩展项目。
 
 Distinguish editing from running, and displayed figures from files saved remotely.
 Explain that the notebook displays and launches the complete defined analysis,
@@ -103,15 +104,16 @@ Present verified options from the machine profile; do not reuse another project'
 settings. Missing choices should not block independent research discussion or
 documentation, but must not be guessed in runnable setup.
 
-At connection time, point to the private project startup guide and explain the
-next action: start the permitted Jupyter session, open the local SSH tunnel,
-choose Existing Jupyter Server, then verify the initialization cell. Do not
-proactively start the service or run analysis merely to demonstrate the workflow.
+In shared mode, point to the private project startup guide and explain the next
+connection step. In [independent mode](independent-agent-workspace.md), explain
+that the Mac can open the delivered notebook without a live connection and that
+complete results are on HPC. Do not proactively start the service or run
+analysis merely to demonstrate the workflow.
 
-At source-edit handoff, name the exact VS Code sync task and say why it is needed:
-local `src/` or `tools/` changes must reach the remote kernel. Notebook-only edits need no
-notebook synchronization. Keep detailed startup/shutdown commands in the project
-guide rather than restating all infrastructure steps every turn.
+At source-edit handoff, name the exact VS Code sync task in shared mode, or give
+the HPC deployment and Mac delivery status in independent mode. Notebook-only
+edits need no upload to the HPC kernel for ordinary MCP execution. Keep detailed
+startup/shutdown commands in the project guide.
 
 ## Set expectations and hand off a manageable action
 

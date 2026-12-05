@@ -6,6 +6,8 @@ This file contains private, project-specific remote connection details. It is ig
 
 The values and commands below are templates. During project initialization, Codex must replace every angle-bracket placeholder with values verified from `config/project.yaml` and the selected `remote-hpc-operator` machine profile.
 
+For an independent agent workspace, label agent-side commands `[AGENT WORKSPACE]` and describe how to open the delivered notebook on the Mac. Retain the VS Code connection section only for a configured interactive connection from the Mac. Label those commands `[USER MAC]` and use the Mac's own verified loopback forward.
+
 ## 1. Reach the allowed execution node
 
 Follow the machine profile's SSH and scheduler topology. Do not run Jupyter computation on a login node unless that profile explicitly permits it.

@@ -6,6 +6,8 @@
 
 以下值和命令是模板。初始化项目时，Codex 必须根据 `config/project.yaml` 和选定的 `remote-hpc-operator` 机器 profile 验证并替换所有尖括号占位符。
 
+对于独立 Agent 工作区，把 agent 端命令标记为 `[AGENT WORKSPACE]`，并说明如何在 Mac 打开收到的 notebook。只有为 Mac 配置了交互连接时才保留 VS Code 连接一节。把 Mac 端命令标记为 `[USER MAC]`，并使用已验证的 Mac 自己的回环转发。
+
 ## 1. 到达允许的执行节点
 
 按照机器 profile 规定的 SSH 和 scheduler 拓扑操作。除非 profile 明确允许，否则不要在 login node 上运行 Jupyter 计算。
