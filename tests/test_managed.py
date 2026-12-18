@@ -38,3 +38,29 @@ class ProjectGuideTest(unittest.TestCase):
             self.assertIn("==",package)
             self.assertIn("--hash=sha256:",package)
         self.assertTrue(any(s.startswith("mcp==") for s in requirements))
+
+
+class LegacyTest(unittest.TestCase):
+    def test_legacy_direct(self):
+        from project_settings import normalize
+        env = dict(name="sample",activation_script="/example/activate.sh")
+        cfg=dict(project=dict(name="legacy"),
+                 resources=dict(interactive=dict(execution_mode="direct")),
+                 jupyter=dict(server=dict(node_role="direct-interactive-compute",environment=env),
+                              kernel=dict(environment=env,kernelspec="python3"),
+                              same_environment=True,ports=dict(local=8910,remote=8911)))
+        result=normalize(cfg)
+        self.assertNotIn("id",cfg["project"])
+        self.assertEqual(result["project"]["id"],"legacy")
+        self.assertEqual(result["jupyter"]["environment"],"sample")
+        self.assertEqual(result["jupyter"]["remote_port"],8911)
+        cfg["resources"]["interactive"]["execution_mode"]="scheduler"
+        with self.assertRaises(ValueError):
+            normalize(cfg)
+
+    def test_preserve_fixed_port_and_workspace(self):
+        from project_settings import normalize
+        cfg=dict(workspace=dict(mode="shared_local"), jupyter=dict(strategy="sge",span=1))
+        result=normalize(cfg)
+        self.assertEqual(result["workspace"],cfg["workspace"])
+        self.assertEqual(result["jupyter"]["span"],1)

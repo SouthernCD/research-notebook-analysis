@@ -9,14 +9,12 @@ remote:
   project_root: /example/work/project
 jupyter:
   strategy: slurm  # slurm, sge, direct or tmux
+  environment: primary  # approved name under the selected machine and strategy
   seconds: 1200
   cell_timeout: 90
-  remote_port: 18880
-  local_port: 18890
-  span: 8          # 1 means fixed port
-  server:
-    prefix: /example/env
-  kernel:
-    kernelspec_name: analysis
+  # Optional preferences. Omit all three for automatic allocation.
+  # remote_port: 18880
+  # local_port: 18890
+  # span: 100  # 1 means fixed port
   mcp:
     enabled: true

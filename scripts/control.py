@@ -94,10 +94,14 @@ def dispatch(action, project, notebook, *args):
     config_file = (project/"config/project.yaml").resolve(strict=True)
     require(config_file.is_relative_to(project), "unsafe configuration path")
     settings = config_file.read_bytes()
-    cfg = yaml.safe_load(settings)
+    from project_settings import normalize
+    cfg = normalize(yaml.safe_load(settings))
     require(cfg["workspace"]["mode"]=="independent_agent", "independent mode only")
     host = Host(cfg)
+    if action == "validate":
+        return dict(project=cfg["project"]["id"], strategy=host.mode, **host.settings)
     if action == "guides":
+        cfg["jupyter"].setdefault("kernel", {})["kernelspec_name"] = host.settings["spec"]
         from guides import write
         guard(project)
         return write(project,path,cfg)

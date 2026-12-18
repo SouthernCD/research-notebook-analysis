@@ -15,6 +15,16 @@ Use this branch for a verified independent_agent project on the account's Google
 
 先确认挂载、项目版本、输入和依赖，核对超算软件及路径。每个独立工作树使用自己的稳定 ID 与远端根目录。资源、激活脚本和白名单取自私有档案。配置文件及双语项目指南不入 Git。打开新课题只填写差异项。特殊节点仍须本次明确选择。
 
+## Environment and compatibility · 环境与兼容性
+
+Choose jupyter.environment from the private machine's approved names for the strategy. Each project has its own server even when the same environment is selected. One notebook gets one kernel per run. Prefer separate remote roots and stable IDs. Do not change an active run's environment, ports or resource policy. Existing managed projects can continue to specify server.prefix and kernel.kernelspec_name instead of a name if the pair matches exactly one approved entry. Explicit fields must agree.
+
+不填端口时，远端从 18880、本地临时文档端从 18890 各自尝试 100 个候选。保留原首选端口，span 为 1 时严格固定。各节点可以使用相同端口。实际远端端口见 status 的 evidence.port。每个课题一个独立服务，停止时只传该项目的 run ID。
+
+For an explicit request to use the managed launcher with an old direct project, validate first. The in-memory adapter recognizes resources.interactive.execution_mode=direct, server.node_role=direct-interactive-compute, same_environment=true, matching server and kernel environment mappings with a name, and kernel.kernelspec. It keeps ports.local and ports.remote as preferences. With no explicit overrides it uses project.name as the ID, independent_agent for a missing workspace, 1200 seconds lifetime and a 90 second cell timeout. Confirm these choices, the dedicated node grant and the absence of a separate legacy session before starting. Never infer approval from an old config. Leave other formats and shared workspaces on their existing launchers.
+
+旧直连项目仅在主动使用本入口时做内存转换，原 YAML 不写回。先用 validate 核对解析结果，确认独立模式、运行时限、节点授权和旧服务状态。该命令只读本机配置，不证明远端软件可用。其他格式保留原入口，不自动改写或改投。
+
 ## Control commands · 操作命令
 
 ```bash
@@ -25,6 +35,7 @@ mountpoint -q "$account_home/GoogleDrive"
 cd "$account_home/GoogleDrive/$PROJECT"
 # Prepare only when missing, outside normal per-project use
 test -x "$account_home/.local/share/jupyter-mcp/current/bin/python" || "$tools/install-client"
+"$tools/notebookctl" validate "$PWD" "$NOTEBOOK"
 "$tools/notebookctl" guides "$PWD" "$NOTEBOOK"
 "$tools/notebookctl" status "$PWD" "$NOTEBOOK"
 # Stop here unless a service or execution was requested.
