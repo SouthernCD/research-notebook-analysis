@@ -24,8 +24,6 @@ def normalize(config):
             raise ValueError("conflicting kernelspecs")
         cfg["project"].setdefault("id", cfg["project"]["name"])
         cfg.setdefault("workspace", {"mode": "independent_agent"})
-        opts.setdefault("seconds", 1200)
-        opts.setdefault("cell_timeout", 90)
     ports = opts.get("ports", {})
     opts.setdefault("local_port", ports.get("local", 18890))
     opts.setdefault("remote_port", ports.get("remote", 18880))

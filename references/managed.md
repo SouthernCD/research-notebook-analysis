@@ -21,7 +21,7 @@ Choose jupyter.environment from the private machine's approved names for the str
 
 不填端口时，远端从 18880、本地临时文档端从 18890 各自尝试 100 个候选。保留原首选端口，span 为 1 时严格固定。各节点可以使用相同端口。实际远端端口见 status 的 evidence.port。每个课题一个独立服务，停止时只传该项目的 run ID。
 
-For an explicit request to use the managed launcher with an old direct project, validate first. The in-memory adapter recognizes resources.interactive.execution_mode=direct, server.node_role=direct-interactive-compute, same_environment=true, matching server and kernel environment mappings with a name, and kernel.kernelspec. It keeps ports.local and ports.remote as preferences. With no explicit overrides it uses project.name as the ID, independent_agent for a missing workspace, 1200 seconds lifetime and a 90 second cell timeout. Confirm these choices, the dedicated node grant and the absence of a separate legacy session before starting. Never infer approval from an old config. Leave other formats and shared workspaces on their existing launchers.
+For an explicit request to use the managed launcher with an old direct project, validate first. The in-memory adapter recognizes resources.interactive.execution_mode=direct, server.node_role=direct-interactive-compute, same_environment=true, matching server and kernel environment mappings with a name, and kernel.kernelspec. It keeps ports.local and ports.remote as preferences. With no explicit overrides it uses project.name as the ID, independent_agent for a missing workspace, the effective service and cell limits below. Confirm these choices, the dedicated node grant and the absence of a separate legacy session before starting. Never infer approval from an old config. Leave other formats and shared workspaces on their existing launchers.
 
 旧直连项目仅在主动使用本入口时做内存转换，原 YAML 不写回。先用 validate 核对解析结果，确认独立模式、运行时限、节点授权和旧服务状态。该命令只读本机配置，不证明远端软件可用。其他格式保留原入口，不自动改写或改投。
 
@@ -55,7 +55,7 @@ test -x "$account_home/.local/share/jupyter-mcp/current/bin/python" || "$tools/i
 - **Connect and check** are short-lived probes. No persistent local forwards are held. Each invocation creates a private staging copy of the saved notebook, starts a loopback Jupyter document server with the collaboration extension and a blocked local kernel manager, verifies its PID and authentication, then closes it. The remote broker reaches the execution server through its own loopback API. SSH carries bounded messages through the approved shared directory. There is no additional OCI execution port or gateway port. A successful check returns the actual document port used during the call. Disconnect reports the per-call lifetime. To close a long-lived stdio connection, close that specific client.
 - **Execution** goes through the paired narrow MCP server. It exposes check and execute only. The call-mcp client uses stdio JSON-RPC. The locked environment includes the general Jupyter MCP package, but this adapter controls the explicit kernel and writes. No fallback to local kernels, shell execution of cells or automatic dependency installation. For a fresh verified context use the literal `new` returned by check and follow the replay rules. The first execution uses an identity probe before user code. Verify the returned prefix, host, cwd, kernel, count, status, input hash and reopened saved outputs. Stop at the first error. Never use cell positions as IDs.
 - **Conflicts** leave a private staged notebook under the account's `.local/state/research-jupyter`. Compare and reconcile rather than retrying. Save only the targeted execution count and outputs. Hash checks and rename protect visible local edits. They cannot provide distributed compare-and-swap against a second offline Drive writer. Coordinate a single writer and verify cloud upload when needed.
-- **Limits** include Linux, standard approved batch SSH, a low-latency trusted shared directory, a Python kernel in the server environment, stable unique cell IDs, notebooks under 16 MiB, requests up to 128 KiB, and at most 256 KiB of output messages per execution. Keep complete results on HPC. Interactive widgets, stdin, changing display IDs, binary streams and shared-editor sessions need another reviewed workflow. The remote broker uses a clock shared by the login and compute nodes. Large skew or stale metadata requires diagnosis. Do not automatically retry after a client timeout.
+- **Limits** include Linux, standard approved batch SSH, a low-latency trusted shared directory, a Python kernel in the server environment, stable unique cell IDs, and the configured project limits below. Keep complete results on HPC. Interactive widgets, stdin, changing display IDs, binary streams and shared-editor sessions need another reviewed workflow. The remote broker uses a clock shared by the login and compute nodes. Large skew or stale metadata requires diagnosis. Do not automatically retry after a client timeout.
 - **Ports** use the configured local_port and remote_port independently with span choices on each host. A span of one is fixed. Local leases, OS binding and authenticated probes validate the selected listener. A bind race can fail closed. Leave unrelated listeners alone. Services for different projects can share the same number on different hosts. Local state and server records are private files, with flock locally and exclusive directory creation remotely.
 
 状态查询不启动服务。排队时沿用原 ID，连接失败先诊断原通道。仅在明确确认旧服务终止并决定重新启动后，才在 start-remote 最后追加旧运行 ID。检查返回的端口是本次调用实际使用的临时端口。每次调用自动断开，远端服务独立计时。会话结束应关闭本次客户端。文档端只处理工作笔记的临时快照，禁止本机内核。核对返回的环境、工作目录、内核 ID 和输出。若人工修改导致冲突，原文件保持不变并返回私有暂存位置。Drive 跨客户端并发写入没有全局原子保证，需约定单写者。
@@ -68,7 +68,7 @@ A conversation with shell access can use call-mcp immediately without adding a g
 # Example for simple paths with no embedded quotes
 codex -c "mcp_servers.notebook.command=\"$tools/notebookctl\"" \
       -c "mcp_servers.notebook.args=[\"mcp\",\"$PWD\",\"$NOTEBOOK\"]" \
-      -c 'mcp_servers.notebook.tool_timeout_sec=180'
+      -c 'mcp_servers.notebook.tool_timeout_sec=2100'
 ```
 
 Use the MCP inventory to verify check and execute before use. Set a client timeout sufficient for the approved cell plus the actual connection latency. Each process has an independent GNU timeout supervisor, TERM at 3585 seconds and a 15-second kill deadline. No extension on reuse. Close early. An interrupted tool call may have executed remotely. Reconnect with check and inspect the run before considering another execution.
@@ -82,3 +82,27 @@ In Agents Anywhere confirm the connector account, PATH, skills and actual Codex 
 Record the exact skill pair, lock digest and environment. On an approved test project verify an idle status, two independent projects, a deliberately occupied preferred port, a single approved random marker cell and a second session reading the same marker without replay. Check repeated starts, competing clients, a concurrent edit, denied anonymous access, unavailable mount refusal, a lost transport, an ended job and an actual one-hour cap. Verify only owned services end. Reopen the notebook and verify both outputs and unchanged unrelated cells. Keep operational evidence private.
 
 逐项记录版本、环境、作业、端口、服务归属、内核、唯一标记和清理结果。模拟故障、真实运行、静态检查与未测项目分别标记。灾后演练需单独授权。
+
+## Three levels of limits · 三级配置
+
+Use notebookctl validate before launching. The skill provides defaults, the private machine strategy can override them in defaults and bound them in ceilings, then the project's jupyter block can set individual values. The machine field limit is the absolute ceiling on seconds. Values must be positive integers. Omitted defaults are constrained by the current ceilings. Explicit invalid or excessive project values are rejected. Changing a project does not reconfigure an existing service.
+
+先查 validate。技能提供基础值，机器私有策略用 defaults 和 ceilings 指定默认值与上限，项目在 jupyter 下按需覆盖。秒数上限沿用机器 limit 字段。使用整数字节，1 MiB 为 1048576 字节。原项目显式的 1200 秒和 90 秒继续生效，删除相应键才继承新默认值。旧配置的机器 limit 仍然有效。仅为匹配升级前的运行摘要，可把原 limit 记在 previous_limit。旧服务保留查询、检查和精确停止入口；要使用新执行保护，先核实旧任务已结束并按正常流程启动新版本。禁止擅自重启。
+
+| jupyter key | Default · 默认值 |
+|---|---|
+| seconds | direct/tmux 604800 (7 days), Slurm/SGE 14400 (4 hours) |
+| idle_timeout | direct/tmux 86400 (24 hours), Slurm/SGE 3600 (1 hour) |
+| cell_timeout | 1800 (30 minutes) |
+| output_bytes | 5242880 (5 MiB) |
+| request_bytes | 1048576 (1 MiB of serialized request) |
+| notebook_bytes | 52428800 (50 MiB, both load and save) |
+| archive_bytes | 134217728 (128 MiB per overflow archive) |
+
+For a scheduler strategy, set scale_walltime to true only with a verified --time= or h_rt= argument and an allocation policy allowing the maximum service lifetime plus 120 seconds. Without it the existing fixed request is unchanged. Check scheduler limits, remaining allocation and costs before launch. Keep the cell timeout at least 10 seconds and more than 10 seconds below the lifetime, with enough time remaining. The MCP process has a separate nonrenewable one-hour ceiling. A new call is refused when the remaining MCP budget is too short. Native tool registration should allow at least cell_timeout plus 300 seconds for dispatch and return, within the client lifetime. Long jobs belong in the scheduler.
+
+超算端按最后一次请求完成时间计算空闲期，普通 status 不续期。空闲到期时先占用该服务的请求锁，再确认所有内核都空闲且没有客户端连接。执行中、状态不明或无法查询时不会因空闲关闭。服务总时限和队列时限始终独立生效，忙碌不会无限延长。调度器模式启用 scale_walltime 后申请时长为本次服务时长加两分钟。OCI MCP 的一小时上限不随这些设置改变。
+
+Output is measured as serialized output records. If an execution exceeds its inline or remaining notebook budget, continue draining the Jupyter channel through the reply and idle notifications. Return a small notice and optional text preview, plus truncated, archive and archive_complete. The private run directory holds JSONL records, including display MIME bundles. Record the real execution status separately. A missing or incomplete archive means some output could not be retained. Never replay solely because the preview was shortened. A write exceeding the notebook limit preserves the original and returns a private staged conflict. The archive ceiling is per cell execution, not a disk quota. Unsupported binary frames, interactive widgets, transport failures, individual messages above 128 MiB and genuine timeouts still need investigation.
+
+输出超限时只写简短提示与可用的文本预览，归档保留在超算运行目录。图片以原始 MIME 数据保存，不批量下载。归档达到上限或写入失败时明确标记不完整，继续接收执行结果。不要把截断当作计算失败或自动重跑依据。归档可能含敏感数据，按项目留存政策管理。

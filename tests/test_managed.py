@@ -64,3 +64,18 @@ class LegacyTest(unittest.TestCase):
         result=normalize(cfg)
         self.assertEqual(result["workspace"],cfg["workspace"])
         self.assertEqual(result["jupyter"]["span"],1)
+
+
+class ProjectLimits(unittest.TestCase):
+    def test_preserve_explicit_project_limits(self):
+        from project_settings import normalize
+        settings = dict(strategy="direct",seconds=1200,cell_timeout=90,output_bytes=2048,idle_timeout=600)
+        opts = normalize(dict(jupyter=settings))["jupyter"]
+        for key,value in settings.items():
+            self.assertEqual(opts[key],value)
+
+    def test_inherit_machine_limits(self):
+        from project_settings import normalize
+        opts = normalize(dict(jupyter=dict(strategy="sge")))["jupyter"]
+        self.assertNotIn("seconds",opts)
+        self.assertNotIn("cell_timeout",opts)

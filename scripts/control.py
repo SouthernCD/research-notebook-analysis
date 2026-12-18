@@ -98,6 +98,9 @@ def dispatch(action, project, notebook, *args):
     cfg = normalize(yaml.safe_load(settings))
     require(cfg["workspace"]["mode"]=="independent_agent", "independent mode only")
     host = Host(cfg)
+    limits = host.settings
+    cfg["jupyter"].update(seconds=limits["seconds"],cell_timeout=limits["wait"],
+                          idle_timeout=limits["idle_timeout"])
     if action == "validate":
         return dict(project=cfg["project"]["id"], strategy=host.mode, **host.settings)
     if action == "guides":
@@ -122,10 +125,10 @@ def dispatch(action, project, notebook, *args):
         if action == "disconnect":
             return {"lease":"released at end of each call"}
         require(action in ("execute","check","connect"), "unknown action")
-        require(path.stat().st_size<=16*1024*1024, "compact the notebook before opening")
+        require(path.stat().st_size<=limits["notebook_bytes"], "compact the notebook before opening")
         content = path.read_bytes()
         sha = digest(content)
-        require(len(content)<=16*1024*1024, "compact the notebook before opening")
+        require(len(content)<=limits["notebook_bytes"], "compact the notebook before opening")
         raw = json.loads(content)
         ids = [c["id"] for c in raw["cells"]]
         require(len(ids)==len(set(ids)), "duplicate cell IDs")
@@ -139,6 +142,9 @@ def dispatch(action, project, notebook, *args):
         request.update(action="execute",cell=cell_id,source=sha,kernel_id=kid,code=cell["source"])
         guard(project)
         require(content==path.read_bytes() and settings==config_file.read_bytes(),"input changed")
+        request["output_budget"] = max(1024, limits["notebook_bytes"] - len(content) - 4096)
+        if time.monotonic()-float(os.environ["NOTEBOOK_MCP_START"])+limits["wait"]+150 >= 3585:
+            return {"failure":"MCP lifetime insufficient. Reconnect before executing."}
         result = host.request(request)
         cell["outputs"] = result.pop("outputs")
         cell["execution_count"] = result["count"]
@@ -151,6 +157,8 @@ def dispatch(action, project, notebook, *args):
         idx = next(i for i,c in enumerate(doc["cells"]) if c is cell)
         raw["cells"][idx].update(outputs=cell["outputs"],execution_count=cell["execution_count"])
         data = (json.dumps(raw,ensure_ascii=False,indent=1)+"\n").encode()
+        if len(data)>limits["notebook_bytes"]:
+            return dict(result, conflict=str(staged), reason="notebook size limit; original preserved")
         tmp = path.with_name("."+secrets.token_hex(16)+".tmp")
         with tmp.open("xb") as stream:
             stream.write(data)

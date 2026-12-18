@@ -16,7 +16,7 @@ def write(project, path, config):
     if any(file.exists() for file in files):
         raise FileExistsError("review existing guides; no replacement")
     opts = config["jupyter"]
-    values = dict(ID=config["project"]["id"],MODE=opts["strategy"],
+    values = dict(IDLE=opts.get("idle_timeout","see validate"),ID=config["project"]["id"],MODE=opts["strategy"],
                   MACHINE=config["remote"]["machine_profile"],CWD=config["remote"]["project_root"],
                   SPEC=opts["kernel"]["kernelspec_name"],SECONDS=opts["seconds"],WAIT=opts["cell_timeout"],
                   PROJECT=shlex.quote(str(project)),NOTEBOOK=shlex.quote(str(path.relative_to(project))))

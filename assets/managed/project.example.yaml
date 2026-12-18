@@ -10,8 +10,14 @@ remote:
 jupyter:
   strategy: slurm  # slurm, sge, direct or tmux
   environment: primary  # approved name under the selected machine and strategy
-  seconds: 1200
-  cell_timeout: 90
+  # Inherit defaults unless an approved project override is needed.
+  # seconds: 14400          # absolute lifetime including startup
+  # idle_timeout: 3600      # inactivity after the last request
+  # cell_timeout: 1800
+  # output_bytes: 5242880
+  # archive_bytes: 134217728
+  # request_bytes: 1048576
+  # notebook_bytes: 52428800
   # Optional preferences. Omit all three for automatic allocation.
   # remote_port: 18880
   # local_port: 18890

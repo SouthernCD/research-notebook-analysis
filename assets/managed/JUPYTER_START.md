@@ -1,6 +1,6 @@
 # @ID@ · on-demand notebook control
 
-This private project uses @MODE@ on @MACHINE@ with @SPEC@ in @CWD@. Keep both guides and the actual config out of Git. Recheck the private machine profile, software index, grant, source revision, inputs, prerequisites and requested cell IDs first. Server lifetime is @SECONDS@ seconds. Each cell has a @WAIT@ second timeout. Queue and SSH delays are separate. Check status before submitting. Explicit selection of any special node is required on every task.
+This private project uses @MODE@ on @MACHINE@ with @SPEC@ in @CWD@. Keep both guides and the actual config out of Git. Recheck the private machine profile, software index, grant, source revision, inputs, prerequisites and requested cell IDs first. Server lifetime is @SECONDS@ seconds with an idle timeout of @IDLE@ seconds. Each cell has a @WAIT@ second timeout. Queue and SSH delays are separate. Check status before submitting. Explicit selection of any special node is required on every task.
 
 ~~~bash
 mountpoint -q "$HOME/GoogleDrive" || exit 1
@@ -23,3 +23,5 @@ For connector shells use the account home from getent passwd. Read the returned 
 ~~~
 
 Read the managed workflow and recovery reference in both skills before restarting a stopped run. Do not replay expensive work without authorization.
+
+Check truncated, archive and archive_complete before reporting outputs. Do not repeat completed work to retrieve output. Inspect the remote JSONL and report any incomplete capture. Use validate for effective limits.

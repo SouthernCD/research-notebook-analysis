@@ -1,5 +1,6 @@
 """On-demand MCP. No connections or kernels at discovery time."""
 import sys
+import os
 import time
 
 started = time.monotonic()
@@ -12,6 +13,7 @@ def invoke(action, *args):
         return {"failure": "Need an absolute project path and a relative notebook path."}
     if time.monotonic()-started >= 3500:
         return {"failure": "MCP expiring. Reconnect and check before proceeding."}
+    os.environ["NOTEBOOK_MCP_START"] = str(started)
     import control
     try:
         return control.dispatch(action, *sys.argv[1:], *args)
