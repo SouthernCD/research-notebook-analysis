@@ -1,0 +1,8 @@
+jupyter-mcp-server
+jupyter-collaboration
+jupyterlab
+mcp
+PyYAML
+httpx
+websockets
+psutil

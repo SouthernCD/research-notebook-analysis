@@ -6,7 +6,9 @@
 
 以下值和命令是模板。初始化项目时，Codex 必须根据 `config/project.yaml` 和选定的 `remote-hpc-operator` 机器 profile 验证并替换所有尖括号占位符。
 
-对于独立 Agent 工作区，把 agent 端命令标记为 `[AGENT WORKSPACE]`，并说明如何在 Mac 打开收到的 notebook。只有为 Mac 配置了交互连接时才保留 VS Code 连接一节。把 Mac 端命令标记为 `[USER MAC]`，并使用已验证的 Mac 自己的回环转发。
+对于独立 Agent 工作区，把 agent 端命令标记为 `[AGENT WORKSPACE]`，说明 notebook 在 OCI 项目目录的保存位置和 HPC 完整结果的位置。只有用户要求时才加入 Mac 同步说明。只有为 Mac 配置了交互连接时才保留 VS Code 连接一节。把 Mac 端命令标记为 `[USER MAC]`，并使用已验证的 Mac 自己的回环转发。
+
+只有明确需要运行笔记任务时才启动服务。打开或初始化项目时保持 Jupyter 关闭。如需使用 OCI 本地 Jupyter MCP，按需启动该进程，每次最多运行 60 分钟。HPC 服务和内核按项目及调度器规则运行。
 
 ## 1. 到达允许的执行节点
 
@@ -30,7 +32,7 @@
 
 在将要持有 Jupyter loopback socket 的节点上运行：
 
-下方 `nohup` 示例仅在选定机器 profile 允许这种持久运行方式时适用。对于 scheduler 管理的会话，生成项目指南前应替换为该机器规定的 allocation/session 生命周期方式；`nohup` 不能维持已到期的 allocation。
+下方 `nohup` 示例仅在选定机器 profile 允许这种持久运行方式时适用。对于 scheduler 管理的会话，使用机器规定的 allocation/session 方法和项目配置的时限。
 
 **[REMOTE COMPUTE]**
 
@@ -69,7 +71,7 @@ grep -E 'http://127\.0\.0\.1:|token=' "$LOG" | tail -n 5
 
 ## 3. 打开本地 SSH tunnel
 
-在独立的本地终端中保持此前台命令运行；结束时使用 `Ctrl-C`。
+在独立的本地终端中运行此前台命令。不再需要转发时使用 `Ctrl-C` 关闭。
 
 **[LOCAL]**
 
@@ -108,7 +110,7 @@ http://127.0.0.1:<local-port>/?token=<current-runtime-token>
 
 ## 5. 安全停止本次会话
 
-先用 `Ctrl-C` 停止本地 tunnel，再只停止为本项目精确记录的 Jupyter PID：
+先用 `Ctrl-C` 停止本地 tunnel，确认记录的 Jupyter 服务 PID 后，只停止该进程：
 
 **[REMOTE COMPUTE]**
 

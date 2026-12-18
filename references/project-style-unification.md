@@ -125,8 +125,7 @@ failure, comparison outcomes and limits, saved result/figure-data paths, and wha
 the user should inspect. Ask the user to confirm the notebook's presentation and
 scientific results are acceptable. This review is distinct from execution approval.
 
-In independent mode, show the saved outputs and comparisons for review before
-updating the normal delivery branch. If the user explicitly requests a Mac preview,
+In independent mode, save the notebook on OCI and show its outputs/comparisons for review. Do not update a Mac branch without a user request. If the user explicitly requests a Mac preview,
 commit the preview on a separate agreed review branch and push only that branch.
 Leave the normal delivery branch and its viewing checkout at their accepted version
 during review. Apply the normal checks for files and outputs sent to the Mac.
@@ -138,9 +137,7 @@ the commit message. Include scientifically useful saved notebook outputs accordi
 to existing repository practice; keep large data and private runtime state ignored.
 Do not accidentally include unrelated changes.
 
-In independent mode, deliver the accepted stage through the configured Mac
-delivery branch using the [normal delivery checks](independent-agent-workspace.md#save-and-deliver-to-the-mac).
-Report any failed push or checkout update separately from acceptance.
+In independent mode, keep the accepted stage and local commit in the OCI project directory; full results stay on HPC. Synchronize to the configured Mac branch only when requested, using the [optional synchronization checks](independent-agent-workspace.md#save-on-oci-and-optional-mac-synchronization). A Mac push is not a condition for accepting the stage or advancing to the next notebook. Report failures only for synchronization the user actually requested.
 
 Only after acceptance and a successful snapshot, advance to the next notebook in
 the user-authorized project scope and repeat the process. Preserve a compact

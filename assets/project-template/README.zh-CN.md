@@ -85,7 +85,7 @@ Notebook 确定研究选择；工具负责计算及完整输出。后续绘图 c
 
 ## 笔记工作流
 
-共享本地工作区使用下面的手动步骤。独立 Agent 工作区下，在 Mac 上提交修改并推送到项目的交接分支。Agent 开工前采纳这些提交，默认把修改后的源码部署到 HPC 并运行受影响的代码，再把代码和带已保存输出的 notebook 推送到 Mac 的交付分支。用 VS Code 打开收到的 notebook，通过 SSH 登录 HPC 查看完整结果。
+共享本地工作区使用下面的手动步骤。独立 Agent 工作区下，代码和带输出的 notebook 默认保存在 OCI 项目目录，通常位于 Google Drive 挂载盘。Agent 将修改后的源码部署到 HPC 并验证受影响的代码，完整结果保留在 HPC。只有用户要求时才同步到 Mac，并核对目标、保护已有编辑；Mac 是否在线不影响常规工作。
 
 1. 在本地编辑 notebook、`src/`、已有的 `tools/` 或 `config/`。
 2. 修改 `src/`、`tools/` 或远端需要读取的配置后，在 VS Code 中运行 `Sync <project> to <machine>`。

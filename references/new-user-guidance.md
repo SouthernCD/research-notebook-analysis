@@ -11,8 +11,9 @@ Begin with a short explanation, adapted rather than pasted verbatim:
 
 > 我可以帮你把研究问题组织成 notebook，准备分析代码、结果保存和绘图。
 > Notebook 在项目工作区编辑，数据和计算通常在 HPC。共享工作区默认由你运行。
-> 如果 agent 使用独立工作区，默认由 agent 同步并运行受影响的代码，再把带输出的
-> notebook 交付到你的 Mac。我们先完成一个明确步骤，再逐步扩展项目。
+> 如果 agent 使用独立工作区，默认在 OCI 项目目录保存代码和带输出的 notebook，
+> 受影响的计算在 HPC 上验证，完整结果也保留在 HPC。你要求时再同步到 Mac。
+> 我们先完成一个明确步骤，再逐步扩展项目。
 
 Distinguish editing from running, and displayed figures from files saved remotely.
 Explain that the notebook displays and launches the complete defined analysis,
@@ -106,12 +107,11 @@ documentation, but must not be guessed in runnable setup.
 
 In shared mode, point to the private project startup guide and explain the next
 connection step. In [independent mode](independent-agent-workspace.md), explain
-that the Mac can open the delivered notebook without a live connection and that
-complete results are on HPC. Do not proactively start the service or run
+that the saved notebook is in the OCI project directory and complete results are on HPC. Mac synchronization is optional and occurs only on request; a requested copy can be opened without a live kernel. Do not proactively start the service or run
 analysis merely to demonstrate the workflow.
 
 At source-edit handoff, name the exact VS Code sync task in shared mode, or give
-the HPC deployment and Mac delivery status in independent mode. Notebook-only
+the OCI notebook location and HPC deployment/result paths in independent mode. Mention Mac status only for requested synchronization. Notebook-only
 edits need no upload to the HPC kernel for ordinary MCP execution. Keep detailed
 startup/shutdown commands in the project guide.
 

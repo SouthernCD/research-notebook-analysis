@@ -1,5 +1,7 @@
 # Project Setup
 
+For a verified independent_agent project with jupyter.strategy, use [managed v1](managed.md) for its configuration, transport, execution and conflict handling. Keep all authorization, provenance and replay checks.
+
 Use this guide when initializing or reorganizing a notebook-centered research project.
 
 ## Initialization Sequence
@@ -14,7 +16,7 @@ For a new project, aim for the smallest usable research starting point, not a co
 
 1. Establish the research question, available inputs/formats/provenance, reproducibility starting point (raw or analysis-ready data), local project location, and the first meaningful analysis. Inspect supplied files before asking questions. Bundle only missing choices that affect the current step; do not invent hypotheses, later notebooks, thresholds, or results.
 2. Read the remote machine index/profile and confirm project-specific machine, absolute remote root, server/kernel environments, node/resources, and ports. Record stable choices in `config/project.yaml` and validate them through the configuration-readiness procedure below. A missing remote directory, environment, or package requires the corresponding explicit authorization; initialization is not installation or remote execution.
-3. Create paired `README.md` and `README.zh-CN.md`, `.gitignore`, and project configuration. Describe the research objective, actual notebook inventory, source/result roles, environment, reproducibility boundary, and selected [workspace mode](../SKILL.md#workspace-mode). Add the manual `.vscode/tasks.json` for shared mode or configure [HPC deployment and Mac Git handoff](independent-agent-workspace.md) for independent mode. Label known later stages as planned and generate their files when needed.
+3. Create paired `README.md` and `README.zh-CN.md`, `.gitignore`, and project configuration. Describe the research objective, actual notebook inventory, source/result roles, environment, reproducibility boundary, and selected [workspace mode](../SKILL.md#workspace-mode). Add the manual `.vscode/tasks.json` for shared mode or configure [OCI workspace storage and HPC deployment](independent-agent-workspace.md) for independent mode. Mac synchronization is optional and configured only when requested. Label known later stages as planned and generate their files when needed.
 4. Prepare the first useful numbered notebook, such as input audit, data preparation, or the first justified analysis. Read the notebook/source style references. Follow the first-notebook requirements below; create additional notebooks only when already needed by the current request.
 5. Add only required long/reusable source functions. If a complete independent analysis tool is needed, use `tools/<tool-name>/` following [project-tools.md](project-tools.md); do not create an empty tools scaffold. Adopt `src/plot_style.py` when plotting is needed. Do not create placeholder modules, copy the agent-reference examples, or add a test/package/workflow framework by default.
 6. Use logical `data/source/` and `data/results/` locations, normally remote; create local directories only when a small local file needs them, without `.gitkeep`. Do not download large data or populate the whole data tree merely to demonstrate the structure.
@@ -25,7 +27,7 @@ If necessary input or remote choices are pending, continue independent local pla
 
 The reusable starting files are under `assets/project-template/`, and the private Jupyter guide sources are under `assets/jupyter-start/`. Adapt placeholders to the current project; never treat example values as verified machine facts or leave placeholders in a generated project guide.
 
-When adapting the bilingual READMEs, keep only the selected mode's operational steps. In independent mode, document the HPC deployment and how to submit Mac edits on the agreed Git branch and view the delivered commits.
+When adapting the bilingual READMEs, keep only the selected mode's operational steps. In independent mode, document the OCI notebook/code location and HPC deployment/result paths. Describe Mac synchronization only if the user has requested and configured it.
 
 `assets/project-template/src/style_examples.py` is an agent-only style reference. Read it when writing Python source, but do not copy the example module or create `src/` merely because it exists in the template. Create only source files required by the actual analysis.
 
@@ -53,7 +55,7 @@ For a genuinely new project, the initialization request authorizes creating a lo
 
 Review the candidate files and ignore rules before staging. Commit shareable code, notebooks, documentation, and sanitized configuration/task examples as needed. Exclude real private machine settings, Jupyter startup guides/runtime state, credentials, large scientific inputs/results, and caches. Generate sanitized `config/project.example.yaml` and `.vscode/tasks.example.json` from the actual structure when real settings are ignored. Do not blindly stage the full directory, force-add ignored files, overwrite the user's staged work, invent Git identity settings, create a remote, or push. Report the initial commit ID; if Git setup/commit is blocked, preserve the prepared files and report the missing archive separately.
 
-In independent mode, configuring and seeding the agreed Mac handoff repository is a separate setup step. Follow [the Git handoff workflow](independent-agent-workspace.md#project-setup) to preserve existing history, establish both refs from the agreed baseline where needed, and verify the agent fetch and Mac checkout.
+In independent mode, configuring and seeding a Mac handoff repository is an optional, explicitly requested setup step, never a prerequisite for default readiness. Follow [the Git handoff workflow](independent-agent-workspace.md#project-setup) to preserve existing history, establish both refs from the agreed baseline where needed, and verify the agent fetch and Mac checkout.
 
 Use the template `.gitignore` as the starting point: ignore all of `/data/` (both source and results, regardless of file size), optional top-level `/results/`, `/logs/`, `/runs/`, `.venv/`, Python/notebook caches, private project/task settings, and `/jupyter/`. Git is for code and shareable research documentation, not scientific data or runtime artifacts. If any such paths are already tracked in an existing project, report them; ignore rules do not untrack files, and index changes require user authorization.
 
@@ -94,7 +96,7 @@ Separate language notebook directories are an optional final-publication arrange
 - scheduler and project resource request;
 - optional MCP settings for the loopback document endpoint and startup and cell timeouts;
 - `workspace.mode` with `shared_local` or `independent_agent`;
-- shared-mode VS Code synchronization task label, or independent-mode `workspace.mac.machine_profile`, `workspace.mac.project_root`, `workspace.mac.git_repository`, `workspace.mac.incoming_branch`, and `workspace.mac.delivery_branch`.
+- shared-mode VS Code synchronization task label, or independent-mode OCI project/notebook location; optional `workspace.mac.*` fields are needed only for a requested Mac synchronization.
 
 Do not store passwords, private keys, Jupyter tokens, or real authentication material. SSH aliases, ProxyJump, software roots, node roles, and cluster-wide limits belong to the private machine profile rather than this project file.
 
@@ -118,11 +120,11 @@ Required user-confirmed choices are:
 - whether the project uses MCP, its local document port, and its startup and cell timeout settings when enabled;
 - kernel working directory when it differs from the remote project root.
 
-Use the configured scheduler walltime for the Jupyter session lifetime. The MCP startup wait and cell timeout are separate. Give the local document endpoint a different port from the local forward to the remote server. Keep notebook-specific replay guidance beside the relevant cells as the analysis evolves. Derive the default live-session display name from each notebook's filename stem and use its project-relative path to distinguish notebooks.
+Use the configured scheduler walltime for the HPC Jupyter session when applicable. Apply the separate [one-hour limit](remote-jupyter.md#session-lifetime) to the OCI-local MCP process. MCP startup waits and cell execution timeouts remain separate from the HPC service lifetime. Give the local document endpoint a different port from the local forward to the remote server. Keep notebook-specific replay guidance beside the relevant cells as the analysis evolves. Derive the default live-session display name from each notebook's filename stem and use its project-relative path to distinguish notebooks.
 
-In independent mode, automatic notebook execution requires `jupyter.mcp.enabled: true` and the agreed MCP settings. Before executing cells, verify from the MCP runtime that the document endpoint opens the current working notebook and that the execution endpoint reaches the authorized HPC kernel. Static setup records these settings without starting a service just for validation. Projects running only source checks can leave MCP disabled. If the notebook gate fails, continue independent source checks and permitted delivery, and identify the cells left unrun.
+In independent mode, Jupyter MCP execution requires an explicit user request to run a notebook, `jupyter.mcp.enabled: true` in the project configuration, and the agreed MCP settings. This project field declares capability. Keep the Codex MCP autostart setting disabled. Before executing cells, verify from the MCP runtime that the document endpoint opens the current working notebook and that the execution endpoint reaches the authorized HPC kernel. Static setup records these settings without starting a service just for validation. Projects running only source checks can leave MCP disabled. If the notebook gate fails, continue independent source checks and permitted delivery, and identify the cells left unrun.
 
-For an MCP-enabled project, use one project entry point for checking, starting, and reconnecting Jupyter. Reuse a compatible existing launcher or prepare a small launcher under `jupyter/` as needed. In shared mode, Codex and an optional VS Code startup task can call the same entry point, and source synchronization is a separate manual VS Code task. In independent mode, verify the HPC path from the agent host. Verify the Mac profile, Git remote, refs, and checkout independently of HPC readiness.
+For an MCP-enabled project, use one project entry point for checking, starting, and reconnecting Jupyter. Reuse a compatible existing launcher or prepare a small launcher under `jupyter/` as needed. In shared mode, Codex and an optional manually invoked VS Code task can call the same entry point for a requested notebook run. Opening the project leaves Jupyter off. Source synchronization is a separate manual VS Code task. In independent mode, verify the HPC path from the agent host. Verify the Mac profile, Git remote, refs and checkout only when the user requests Mac synchronization. Missing Mac settings or connectivity do not make HPC readiness incomplete.
 
 Use the machine index/profile to present verified options, but require the user to choose the machine, environment, and project root. Do not infer these choices from a previous project or conversation.
 
@@ -152,11 +154,12 @@ Keep their headings, facts, commands, warnings, and stop procedure semantically 
 - the Jupyter server activation script and command;
 - the configured remote and local ports;
 - the scheduler or interactive-allocation step when required;
-- a loopback-only Jupyter command with token authentication retained;
+- an on-demand loopback-only Jupyter command with token authentication retained;
+- when used, an on-demand OCI-local MCP launcher with automatic expiry within one hour;
 - a loopback-only forwarding route with health checks and keepalive, using the verified SSH or scheduler topology;
 - the runtime log/PID location under `runs/jupyter/`;
 - in shared mode, VS Code **Existing Jupyter Server** steps and live session or kernelspec selection;
-- in independent mode, which commands run on the agent host, the Mac notebook delivery location once confirmed, and how to view saved outputs. Include a separate Mac-side connection only if configured for interactive use;
+- in independent mode, which commands run on OCI, where its project notebook is saved, and how to view saved outputs and locate HPC results. Include Mac synchronization or a separate Mac-side connection only when explicitly requested and configured;
 - exact shutdown instructions for the recorded PID/task/allocation only.
 
 Never put a token, password, private key, current compute node, PID, allocation ID, or temporary URL in these files. Explain how the user reads the current token-bearing URL from the runtime log instead. Never use broad shutdown commands such as `pkill jupyter`.

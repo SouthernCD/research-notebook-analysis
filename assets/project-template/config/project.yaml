@@ -3,7 +3,8 @@ project:
 
 workspace:
   mode: "<shared_local-or-independent_agent>"
-  # For independent_agent, add the agreed Mac handoff settings from the skill.
+  # independent_agent keeps notebooks/code in the OCI project directory.
+  # Add optional workspace.mac settings only for user-requested synchronization.
 
 remote:
   machine_profile: "<machine-id>"
@@ -28,7 +29,7 @@ jupyter:
     activation_script: "<profile-documented-activation-script>"
     same_as_server_environment: "<true-or-false-confirmed-by-user>"
   mcp:
-    enabled: false # Set true for automatic notebook runs in independent_agent.
+    enabled: false # Enable only for explicitly requested execution.
     document_port: null # Local collaborative Jupyter port when MCP is enabled.
     startup_wait_seconds: null # Agreed limit for allocation and service readiness.
     cell_timeout_seconds: null # Agreed execution limit per cell.

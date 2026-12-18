@@ -456,4 +456,4 @@ Use a compact form such as:
 手动命令：无。
 ```
 
-If `src/`, `tools/`, or remote-consumed `config/` also changed, replace the sync line with the applicable handoff. In shared mode, name the exact VS Code task to run before the marked cell. In independent mode, use the sync line for HPC deployment and Mac delivery status even for notebook-only edits. Omit irrelevant lines only when the remaining handoff is still unambiguous. Explicitly state when no sync or run is needed.
+If `src/`, `tools/`, or remote-consumed `config/` also changed, replace the sync line with the applicable handoff. In shared mode, name the exact VS Code task to run before the marked cell. In independent mode, use the sync line for the saved OCI notebook path and HPC deployment/result status. Include Mac synchronization only when the user requested it; notebook-only edits do not trigger Mac delivery. Omit irrelevant lines only when the remaining handoff is still unambiguous. Explicitly state when no sync or run is needed.

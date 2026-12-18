@@ -2,7 +2,7 @@
 
 Use this index before creating a notebook or substantially revising its narrative/cell organization. For a small edit, read only the matching example. The examples calibrate how much explanation and code to expose; do not impose all cases on every analysis.
 
-The presentation draws on the real [sorghum local-adaptation project](https://github.com/SouthernCD/functional-genomic-local-adaptation-sorghum): scientific stages, concise routine prose, explicit definitions for derived metrics, local parameters, saved statistics, and figure-specific captions. The local examples are illustrative, unexecuted, and self-contained as references; they are not a reproduction of that project's methods or results. Follow this skill's adjacent English/Chinese cells during development, regardless of the reference repository's separate publication language directories. Read the local examples without fetching the repository each time.
+The presentation droci on the real [sorghum local-adaptation project](https://github.com/SouthernCD/functional-genomic-local-adaptation-sorghum): scientific stages, concise routine prose, explicit definitions for derived metrics, local parameters, saved statistics, and figure-specific captions. The local examples are illustrative, unexecuted, and self-contained as references; they are not a reproduction of that project's methods or results. Follow this skill's adjacent English/Chinese cells during development, regardless of the reference repository's separate publication language directories. Read the local examples without fetching the repository each time.
 
 ## Read the matching pattern
 

@@ -1,0 +1,22 @@
+# Private config/project.yaml. Preserve other project fields.
+project:
+  id: example-stable-id
+  name: Example
+workspace:
+  mode: independent_agent
+remote:
+  machine_profile: sample
+  project_root: /example/work/project
+jupyter:
+  strategy: slurm  # slurm, sge, direct or tmux
+  seconds: 1200
+  cell_timeout: 90
+  remote_port: 18880
+  local_port: 18890
+  span: 8          # 1 means fixed port
+  server:
+    prefix: /example/env
+  kernel:
+    kernelspec_name: analysis
+  mcp:
+    enabled: true

@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+umask 077
+export HOME="$(getent passwd "$(id -u)" | cut -d: -f6)"
+[[ -n $HOME ]] || exit 1
+cd "$(dirname "$(realpath "$0")")"
+py=${JUPYTER_CLIENT_ROOT:-$HOME/.local/share/jupyter-mcp}/current/bin/python
+if [[ $1 == mcp ]]; then
+  shift
+  exec timeout --signal=TERM --kill-after=15s 3585s "$py" -Es bridge.py "$@"
+fi
+exec "$py" -Es control.py "$@"

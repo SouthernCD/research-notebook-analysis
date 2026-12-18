@@ -85,7 +85,7 @@ Remote machine, software, and scheduler rules come from the corresponding `remot
 
 ## Notebook workflow
 
-In a shared local workspace, use the manual steps below. In an independent agent workspace, commit and push Mac edits to the project's incoming branch. The agent adopts those commits before starting, deploys changed source and runs affected code on HPC by default, then pushes the code and notebook with saved outputs to the Mac delivery branch. Open the delivered notebook in VS Code and use HPC SSH access for complete results.
+In a shared local workspace, use the manual steps below. In an independent agent workspace, code and notebooks with saved outputs remain in the OCI project directory, commonly on the Google Drive mount. The agent deploys changed source and verifies affected code on HPC; complete results remain on HPC. Synchronize to Mac only when requested, preserving existing edits and checking the agreed destination. Mac availability does not block normal work.
 
 1. Edit notebooks, `src/`, existing `tools/`, or `config/` locally.
 2. After changing `src/`, `tools/`, or remote-consumed configuration, run `Sync <project> to <machine>` in VS Code.

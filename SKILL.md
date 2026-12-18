@@ -1,7 +1,20 @@
 ---
 name: research-notebook-analysis
-description: Assist with scientific Jupyter notebooks backed by remote HPC, from a shared local workspace or a separate agent workspace that delivers code and notebook outputs to the user's Mac. Use for notebook-centered research, source synchronization, requested cell execution and context recovery through Jupyter MCP, and preparing analyses or scheduler jobs. Pair with remote-hpc-operator for SSH, transfers, environments, and scheduler work.
+description: Assist with scientific Jupyter notebooks backed by remote HPC, from a shared local workspace or an OCI agent workspace where notebooks are saved locally and results remain on HPC. Use for notebook-centered research, source synchronization, requested cell execution and context recovery through Jupyter MCP, and preparing analyses or scheduler jobs. Pair with remote-hpc-operator for SSH, transfers, environments, and scheduler work.
 ---
+
+## 首次安装与灾后恢复 · First install and recovery
+
+Read [the bilingual rebuild guide](references/bootstrap.md) and [managed Jupyter v1](references/managed.md) before setup, upgrade or recovery. Keep private settings outside Git. Verify the real mount, host identity, software, current authorization and allocation. No local scientific kernels. No automatic service on project open or editing.
+
+For independent_agent projects with jupyter.strategy use the managed guide instead of the generic tunnel steps. Reuse the locked shared client. Invoke only approved cells through MCP. Keep execution endpoints on HPC and enforce the one-hour limit outside the chat. Existing projects keep their private workflows until explicitly migrated.
+
+已配置托管模式的项目按机器档案和项目配置复用客户端。仅明确请求执行或启动服务时准备设施。每次核对实际内核与源码，保护已有笔记，按需调用并及时断开。
+
+## OCI installations
+
+On OCI, read [host boundaries](references/oci-host.md) and apply the current user’s host policy and private profiles before any execution.
+
 
 # Research Notebook Analysis
 
@@ -20,11 +33,19 @@ In both modes:
 
 In shared mode, default to static checks and a manual run handoff. Run notebook cells only when the user explicitly asks to run identified cells, run through a target cell, or run an identified notebook.
 
-In independent mode, when asked to implement or fix runnable code, default to deploying the required source, running the affected code or focused checks on the configured HPC, and delivering the resulting code and saved notebook to the Mac. Run notebook cells only when [MCP readiness](references/project-setup.md#configuration-readiness) passes. Continue independent source checks and permitted delivery if notebook execution is unavailable. Use the smallest execution scope needed to complete the task. Respect edit-only requests, project limits, and documented replay rules. Full-notebook reruns, expensive jobs outside the requested scope, and destructive result replacement require explicit authorization. Whole-project style unification retains its own execution, review, and delivery gates.
+In independent mode, when asked to implement or fix runnable code, default to deploying the required source, running the affected code or focused checks on the configured HPC, and saving the resulting code and notebook in the OCI project directory while full results remain on HPC. Run notebook cells only when the user explicitly requests notebook execution and [MCP readiness](references/project-setup.md#configuration-readiness) passes. Continue independent source checks and permitted delivery if notebook execution is unavailable. Use the smallest execution scope needed to complete the task. Respect edit-only requests, project limits, and documented replay rules. Full-notebook reruns, expensive jobs outside the requested scope, and destructive result replacement require explicit authorization. Whole-project style unification retains its own execution, review, and delivery gates.
 
-For an in-scope MCP run in either mode, reuse or start the agreed Jupyter session and recover the context needed through the target. Read [references/jupyter-mcp.md](references/jupyter-mcp.md) for session checks, recovery, and output writeback.
+In either mode, start Jupyter infrastructure only when the user explicitly needs to run a notebook task. Project setup, opening a project or chat, reviewing or editing notebooks, and default source-code verification leave Jupyter off. Each OCI-local Jupyter MCP process has a hard deadline of at most one hour from its own startup, enforced outside the chat. Reuse preserves its deadline. HPC Jupyter and kernels follow their configured project and scheduler lifecycle. Follow the [lifecycle rules](references/remote-jupyter.md#session-lifetime) and recover the context needed through the target. Read [references/jupyter-mcp.md](references/jupyter-mcp.md) for session checks, recovery, and output writeback.
 
-After project configuration is complete, create private, bilingual startup guides in the project-root `jupyter/` directory for the selected workspace mode. A standalone request to start Jupyter authorizes infrastructure only.
+After project configuration is complete, create private, bilingual startup guides in the project-root `jupyter/` directory for the selected workspace mode. An explicit request to start Jupyter for a notebook task authorizes the infrastructure only.
+
+## Project Storage and Delivery
+
+- Keep project code, documentation and saved notebooks in the agreed Google Drive project directory. Verify the mount before writes; do not silently use an unmounted local fallback. Do not create a second local SSD project checkout by default.
+- Run every scientific task, test, build, batch data-processing step and notebook kernel on the selected HPC. This host edits files and sends control commands; its installed resources do not authorize local scientific execution.
+- Keep complete results, raw data, intermediates, scientific environments and full logs on the selected HPC. Prefer direct HPC downloads and HPC-to-HPC data transfer using profile-approved nodes. Do not silently route bulk data through this host.
+- Save compact, scientifically useful outputs in the project notebook. Deliver the Drive project path, saved notebook and complete HPC result location. No personal-computer handoff is required for normal completion.
+- Retain only necessary local tools, private configuration, connection state and bounded caches. Do not delete user files or pending uploads to reclaim space.
 
 ## Scope and Boundaries
 
@@ -43,7 +64,7 @@ Do not use it for unrelated software engineering or for building an automated wo
 Follow the user's current project instructions. Otherwise use `workspace.mode` in `config/project.yaml`.
 
 - `shared_local`: the agent and user work on the same saved project files. The user runs the manual VS Code source sync to HPC. For Jupyter, verify the endpoint from each client that will use it.
-- `independent_agent`: the agent fetches and integrates the user's designated Mac branch before working, edits in its own persistent workspace, and handles HPC deployment and in-scope execution. It delivers commits with code and saved notebooks through Git over SSH. Reconcile notebook conflicts by cell. HPC holds complete research results. Read [references/independent-agent-workspace.md](references/independent-agent-workspace.md) before setting up or using this mode.
+- `independent_agent`: the agent edits its persistent OCI project workspace, saves notebooks there, and handles HPC deployment and in-scope execution. HPC holds complete research results. Keep the working project and deliverables in its Drive directory; reconcile notebook conflicts by cell when integrating authorized external edits. Read [references/independent-agent-workspace.md](references/independent-agent-workspace.md) before setting up or using this mode.
 
 If the mode is unset, inspect the active workspace and existing project setup. Continue the established shared workflow for legacy projects where the agent can access the user's actual working files. A separate checkout or matching path names alone do not establish shared access. Infer the mode when the workspace relationship is clear. Ask which mode or checkout to use if evidence conflicts or is insufficient for the next operation. Record the resolved mode during project setup or an authorized mode change. Continue independent edits while an unrelated SSH or delivery choice is pending.
 
@@ -57,7 +78,7 @@ Accept an incomplete research plan. Help identify one feasible first step withou
 
 When the user asks to start a new research project with this skill, read [references/project-setup.md](references/project-setup.md) before creating files. Establish the research question, available inputs and reproducibility starting point, local location, and first meaningful analysis step. Ask only for missing information that affects current work; do not invent later analyses, parameters, or findings.
 
-Confirm the project's remote choices through the readiness gate, then build the minimum project and its first useful notebook, with source only where needed. Read the writing examples rather than copying them into the project; adopt the shared plotting module when figures are needed. Set up synchronization for the selected mode and generate private bilingual startup guides after verifying the relevant configuration. Finish with static checks, a precise handoff, and a Git initialization snapshot of shareable code/documentation in the working workspace unless the user chooses otherwise. Seeding the agreed Mac handoff repository in independent mode is a separate setup step. Do not otherwise push or silently install software, create remote directories, start services, or run analysis.
+Confirm the project's remote choices through the readiness gate, then build the minimum project and its first useful notebook, with source only where needed. Read the writing examples rather than copying them into the project; adopt the shared plotting module when figures are needed. Set up synchronization for the selected mode and generate private bilingual startup guides after verifying the relevant configuration. Finish with static checks, a precise handoff, and a Git initialization snapshot of shareable code/documentation in the working workspace unless the user chooses otherwise. Do not otherwise push or silently install software, create remote directories, start services, or run analysis.
 
 Initialization is complete when the project organization, confirmed environment, first notebook, and startup/sync instructions are ready for the user to work. It is not completion or execution of the whole research workflow. If necessary choices remain missing, report a partial scaffold and the exact pending decisions, rather than calling it ready.
 
@@ -117,7 +138,7 @@ Read [references/project-setup.md](references/project-setup.md) for the complete
 
 ## Remote Jupyter Session
 
-The user operates VS Code. In shared mode, give them the verified client-side Jupyter address, private URL retrieval instructions, and exact session label or kernelspec. In independent mode, use the agent-side endpoint for MCP and deliver the saved notebook to the Mac for viewing. If the user wants to run cells from the Mac, use a verified Mac-side connection. For an in-scope MCP run, check for the project's current service and forwarding path, reuse them when healthy, and start or reconnect them within the agreed configuration when needed. Execute notebook cells through MCP.
+The user operates VS Code. In shared mode, give them the verified client-side Jupyter address, private URL retrieval instructions, and exact session label or kernelspec. In independent mode, use the agent-side endpoint for MCP and save the notebook in the OCI project directory for viewing. Synchronize it to Mac only on explicit request. If the user wants to run cells from the Mac, use a verified Mac-side connection. For an in-scope MCP run, check for the project's current service and forwarding path, reuse them when healthy, and start or reconnect them within the agreed configuration when needed. Execute notebook cells through MCP.
 
 Use `remote-hpc-operator` for the infrastructure action. Keep token authentication and loopback binding. Use the configured compute path and obtain separate authorization for software changes or expanded resource requests.
 
@@ -253,7 +274,7 @@ For a bilingual narrative edit, place the todo marker in the English Markdown ce
 
 ## Synchronization
 
-In independent mode, follow the HPC deployment and bidirectional Mac Git handoff in [references/independent-agent-workspace.md](references/independent-agent-workspace.md). In shared mode, follow the manual workflow below.
+In independent mode, follow OCI notebook storage, HPC deployment, and optional user-requested Mac synchronization in [references/independent-agent-workspace.md](references/independent-agent-workspace.md). In shared mode, follow the manual workflow below.
 
 ### Shared Local Workspace
 
@@ -273,12 +294,12 @@ End every project-editing interaction with a short handoff that states:
 
 - what notebook sections/cells and files changed;
 - the completed AI task slug and exact done marker when a task marker was used;
-- synchronization status for the selected mode, including the exact VS Code task in shared mode or HPC deployment, adopted and delivered Git commits, and Mac checkout status in independent mode;
+- synchronization status for the selected mode, including the exact VS Code task in shared mode or HPC deployment, OCI notebook location and local Git commit in independent mode; report Mac synchronization status only when the user requested it;
 - which notebook cells the user should run next, identified by heading, order, or distinctive content;
 - what output or condition the user should inspect;
 - which cells launch external tools/jobs, their resources and completion/continuation checks, and any justified outside-notebook exceptions.
 
-For ordinary project setup, identify the private Jupyter startup guides. When Codex started a Jupyter session, report the node, allocation/run ID when applicable, log location, forwarding host and port, and stop procedure. Provide private user connection instructions when applicable. For an MCP run, report the executed scope, replay or reuse, first failure if any, and where outputs were saved. In independent mode, give the delivered notebook path on the Mac and the HPC location of complete results. Keep credentials and transient process information out of tracked configuration. Keep authentication material out of chat.
+For ordinary project setup, identify the private Jupyter startup guides. When Codex started a Jupyter session, report the node, allocation/run ID when applicable, log location, forwarding host and port, and stop procedure. Report the OCI-local MCP expiry separately when used. Provide private user connection instructions when applicable. For an MCP run, report the executed scope, replay or reuse, first failure if any, and where outputs were saved. In independent mode, give the saved OCI notebook path and the HPC location of complete results. Give a Mac path or pending delivery only when Mac synchronization was explicitly requested. Keep credentials and transient process information out of tracked configuration. Keep authentication material out of chat.
 
 If no sync or execution is needed, say so explicitly. Do not claim that unexecuted code or a remote result was verified.
 

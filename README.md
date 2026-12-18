@@ -1,5 +1,7 @@
 # Research Notebook Analysis
 
+[首次安装与灾后重建 · OCI recovery](references/bootstrap.md) · [Managed Jupyter MCP](references/managed.md)
+
 [中文说明](README.zh-CN.md)
 
 ## The way we want to work
@@ -40,7 +42,7 @@ File locations, data formats, relevant sections, existing outputs, and what you 
 
 Advance one meaningful step at a time. The agent inspects existing materials, explains its understanding and unresolved choices, and prepares notebooks and code. You run the work, inspect the results, and continue the discussion from what you observe. If a method is unclear, ask about its assumptions and scope. If a result is uncertain, ask for a diagnosis or a comparison before expanding the analysis.
 
-You own the research goals, scientific choices, and interpretation. The agent helps express those choices as readable, operable, reproducible analyses. In shared mode, you run the work by default. In independent mode, the agent usually deploys and runs the affected code on HPC as part of implementation. In a project configured for Jupyter MCP, you can specify particular cells, a target cell, or an entire notebook. The agent reuses or starts the agreed remote session and saves the outputs to the working notebook. The companion `remote-hpc-operator` skill governs machine, environment, and resource choices.
+You own the research goals, scientific choices, and interpretation. The agent helps express those choices as readable, operable, reproducible analyses. In shared mode, you run the work by default. In independent mode, the agent usually deploys and runs the affected code on HPC as part of implementation. In a project configured for Jupyter MCP, you can specify particular cells, a target cell, or an entire notebook. Jupyter starts only when you explicitly need to run a notebook task. Each OCI-local MCP process shuts down automatically within one hour of its own startup. HPC Jupyter follows the project's configured lifetime. The agent saves outputs to the working notebook. The companion `remote-hpc-operator` skill governs machine, environment, and resource choices.
 
 When a new kernel is needed, the agent restores context from the beginning through the target cell. As the research evolves, use brief notes beside the relevant cells to say what should rerun, when saved results can be reused, and which steps require a deliberate run. See the [MCP execution workflow](references/jupyter-mcp.md).
 

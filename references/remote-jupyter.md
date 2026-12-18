@@ -1,8 +1,10 @@
 # Remote Jupyter Session
 
+For a verified independent_agent project with jupyter.strategy, use [managed v1](managed.md) for its configuration, transport, execution and conflict handling. Keep all authorization, provenance and replay checks.
+
 Read this guide completely before starting, reconnecting, diagnosing, or stopping remote Jupyter. Use `remote-hpc-operator` throughout; its machine profile and software policy are authoritative.
 
-Project setup generates private bilingual guides under `jupyter/` with verified startup, forwarding, VS Code, and shutdown instructions. Use this reference for an explicit infrastructure request or an in-scope notebook run under [the Jupyter MCP workflow](jupyter-mcp.md).
+Project setup generates private bilingual guides under `jupyter/` with verified startup, forwarding, VS Code, and shutdown instructions. Use this reference for an explicit request to start Jupyter for notebook work or an explicitly requested notebook run under [the Jupyter MCP workflow](jupyter-mcp.md).
 
 ## Preconditions and Authorization
 
@@ -17,7 +19,13 @@ Use the already confirmed project configuration for an unchanged connection. Res
 - scheduler submission method, resources, and walltime when applicable;
 - forwarding host, client-side port, and HPC server port.
 
-An in-scope cell or notebook run in an MCP-enabled project includes use or startup of this agreed infrastructure within its limits. A standalone service request authorizes only its named infrastructure action. During project setup or editing, prepare or update the private guide.
+An explicit request to execute notebook cells includes startup of the required infrastructure within its limits. An explicit request to start Jupyter for a notebook task authorizes startup only. During project setup or editing, prepare or update the private guide and leave services off.
+
+## Session Lifetime
+
+- Keep Jupyter MCP user-level and project-level chat autostart disabled. Use a project-scoped, on-demand launcher for the requested run. Project capability settings may be saved while every process is off.
+- Limit each OCI-local Jupyter MCP process to 60 minutes from its own startup. Enforce this with a local supervisor that survives chat closure, stops the process early when the requested work finishes, and gives it a graceful stop before the hard cutoff. On OCI, a compatible stdio launcher can run `timeout --signal=TERM --kill-after=15s 3585s <mcp-command>` with the configured arguments and inherited stdio. Keep the service disabled in always-loaded Codex configuration and avoid automatic restart.
+- The HPC Jupyter server, its kernels, and its allocation follow their existing project and scheduler lifecycle. When the local MCP exits, leave the remote session available. Manage the document endpoint and SSH forwarding separately according to project needs.
 
 ## Verified Startup Sequence
 
@@ -48,7 +56,7 @@ If any layer fails, stop the later steps, retain exact logs, and diagnose that l
 
 ## VS Code Connection
 
-In independent mode, the user can open the delivered notebook and inspect its saved outputs directly. For interactive use from the Mac, generate these connection steps using the Mac's own verified route and forward. Reserve the agent-side loopback address for the agent's clients.
+In independent mode, save the notebook in the OCI project directory so its saved outputs can be inspected without a live kernel. Synchronize to Mac only on explicit request. For explicitly requested interactive use from Mac, generate connection steps using its own verified route and forward. Reserve the agent-side loopback address for the agent's clients.
 
 The user configures and runs VS Code. After verification, provide the exact forwarded local address with its port, the private location or command to obtain the token-bearing URL, and the exact kernel or live session label to select. Keep the token out of chat. The URL the user enters has the following form:
 
@@ -77,7 +85,7 @@ Report:
 - server stdout/stderr log location;
 - server environment and selected kernelspec;
 - forwarding host and local and remote ports;
-- whether the client-side tunnel is currently alive;
+- whether the client-side tunnel is currently alive and, if used, the local MCP expiry time;
 - how to obtain the current VS Code URL privately when the Mac has a verified connection;
 - exact steps to stop this tunnel, this Jupyter process, and its allocation when applicable.
 

@@ -6,7 +6,9 @@ This file contains private, project-specific remote connection details. It is ig
 
 The values and commands below are templates. During project initialization, Codex must replace every angle-bracket placeholder with values verified from `config/project.yaml` and the selected `remote-hpc-operator` machine profile.
 
-For an independent agent workspace, label agent-side commands `[AGENT WORKSPACE]` and describe how to open the delivered notebook on the Mac. Retain the VS Code connection section only for a configured interactive connection from the Mac. Label those commands `[USER MAC]` and use the Mac's own verified loopback forward.
+For an independent agent workspace, label agent-side commands `[AGENT WORKSPACE]` and describe the saved notebook in the OCI project directory and its HPC result locations. Add Mac synchronization instructions only when requested. Retain the VS Code connection section only for a configured interactive connection from the Mac. Label those commands `[USER MAC]` and use the Mac's own verified loopback forward.
+
+Start this service only when you need to run a notebook task. Opening or setting up the project leaves Jupyter off. When using OCI-local Jupyter MCP, run it on demand with a 60-minute maximum from process startup. The HPC service and its kernels follow the configured project and scheduler lifecycle.
 
 ## 1. Reach the allowed execution node
 
@@ -30,7 +32,7 @@ If the profile permits direct SSH to the execution node, the generated guide may
 
 Run this on the node that will own the Jupyter loopback socket.
 
-The `nohup` example below is usable only when the selected machine profile permits this persistence method. For scheduler-owned sessions, replace it with the documented allocation/session lifetime method before generating the project guide; `nohup` does not keep an expired allocation alive.
+The `nohup` example below is usable only when the selected machine profile permits this persistence method. For scheduler-owned sessions, use the documented allocation/session method and its configured walltime.
 
 **[REMOTE COMPUTE]**
 
@@ -69,7 +71,7 @@ If the process exits, inspect the displayed log before opening a tunnel. Do not 
 
 ## 3. Open the local SSH tunnel
 
-Keep this foreground command running in a dedicated local terminal. Stop it later with `Ctrl-C`.
+Keep this foreground command running in a dedicated local terminal. Use `Ctrl-C` to stop it when the forward is no longer needed.
 
 **[LOCAL]**
 
@@ -108,7 +110,7 @@ In VS Code:
 
 ## 5. Stop this session safely
 
-First stop the local tunnel with `Ctrl-C`. Then stop only the exact Jupyter PID recorded for this project:
+First stop the local tunnel with `Ctrl-C`. Then verify and stop only the recorded Jupyter server PID:
 
 **[REMOTE COMPUTE]**
 

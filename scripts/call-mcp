@@ -1,0 +1,38 @@
+#!/usr/bin/python3
+"""One bounded MCP invocation. Pass the exact check result to execute."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+project, notebook, tool, *params = sys.argv[1:]
+assert tool in ("check", "execute")
+args = {}
+if tool == "execute":
+    cell, sha, kid = params
+    args = dict(cell_id=cell, sha256=sha, kernel_id=kid)
+with subprocess.Popen([Path(__file__).resolve().with_name("notebookctl"), "mcp",
+                       str(Path(project).resolve()),notebook],stdin=-1,stdout=-1,text=True) as p:
+    def rpc(method, params, request_id=None):
+        message = dict(jsonrpc="2.0",method=method,params=params)
+        if request_id:
+            message["id"]=request_id
+        print(json.dumps(message),file=p.stdin,flush=True)
+        if request_id:
+            for line in p.stdout:
+                response=json.loads(line)
+                if response.get("id")==request_id:
+                    if "error" in response:
+                        raise SystemExit("MCP protocol failure")
+                    return response["result"]
+            raise SystemExit("MCP ended; inspect remote state before retry")
+    rpc("initialize",dict(protocolVersion="2025-06-18",capabilities={},
+                          clientInfo=dict(name="notebookctl",version="1")),1)
+    rpc("notifications/initialized",{})
+    result=rpc("tools/call",dict(name=tool,arguments=args),2)
+    if result.get("isError"):
+        raise SystemExit(result["content"][0]["text"])
+    data = result.get("structuredContent") or json.loads(result["content"][0]["text"])
+    print(json.dumps(data))
+    if "failure" in data or "conflict" in data or (tool=="execute" and data.get("status")!="ok"):
+        raise SystemExit(1)

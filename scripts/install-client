@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Dedicated client environment. Only switch versions after a successful check.
+set -euo pipefail
+umask 077
+export HOME="$(getent passwd "$(id -u)" | cut -d: -f6)"
+[[ -n $HOME ]] || exit 1
+dir=$(cd "$(dirname "$0")" && pwd)
+root=${JUPYTER_CLIENT_ROOT:-"$HOME/.local/share/jupyter-mcp"}
+uv=${UV_BIN:-uv}
+py=${CLIENT_PYTHON:-/usr/bin/python3}
+"$py" -c 'import sys; assert sys.version_info[:2]==(3,12), "requires Python 3.12"'
+mkdir -p "$root/versions"
+exec 9>"$root/install.lock"
+flock -x 9
+key="$(sha256sum "$dir/client.lock" | cut -c1-16)-$(uname -m)"
+target="$root/versions/$key"
+if [[ ! -f "$target/.complete" ]]; then
+  [[ ! -e "$target" ]] || { echo "Inspect unfinished install at $target" >&2; exit 1; }
+  "$uv" venv --no-cache --python "$py" "$target"
+  "$uv" pip sync --no-cache --only-binary :all: --require-hashes --python "$target/bin/python" "$dir/client.lock"
+  "$uv" pip check --python "$target/bin/python"
+fi
+"$target/bin/python" -I -c 'import mcp,jupyter_server,jupyter_collaboration,yaml,psutil,websockets,httpx'
+test -x "$target/bin/jupyter-mcp-server"
+touch "$target/.complete"
+if [[ $(readlink "$root/current" || true) != "versions/$key" ]]; then
+  ln -s "versions/$key" "$root/.next-$$"
+  mv -Tf "$root/.next-$$" "$root/current"
+fi
+echo "$target"
