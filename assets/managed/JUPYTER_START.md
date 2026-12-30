@@ -25,3 +25,5 @@ For connector shells use the account home from getent passwd. Read the returned 
 Read the managed workflow and recovery reference in both skills before restarting a stopped run. Do not replay expensive work without authorization.
 
 Check truncated, archive and archive_complete before reporting outputs. Do not repeat completed work to retrieve output. Inspect the remote JSONL and report any incomplete capture. Use validate for effective limits.
+
+For a short cell append e.g. `--timeout 60` to check and execute (10 through @WAIT@ seconds). Pass `--run RUN_ID` on execute. Verify service_ok and mcp_ok. Only an unsent request can reconnect once. Never shorten long work just to fit, restart automatically or replay an uncertain execution.

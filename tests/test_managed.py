@@ -79,3 +79,113 @@ class ProjectLimits(unittest.TestCase):
         opts = normalize(dict(jupyter=dict(strategy="sge")))["jupyter"]
         self.assertNotIn("seconds",opts)
         self.assertNotIn("cell_timeout",opts)
+
+
+class ReconnectTests(unittest.TestCase):
+    def setUp(self):
+        self.args = dict(cell_id="example", sha256="hash", kernel_id="kernel", timeout=30)
+        self.check = dict(run="r", sha256="hash", kernel_id="kernel", mcp_ok=True,
+                          service_ok=True, timeout=30, cell_limit=90, per_call_timeout=True)
+        self.expired = dict(failure="mcp_budget", dispatched=False)
+        self.calls = []
+
+    def run_calls(self, *responses):
+        from contextlib import nullcontext
+        from mcp_client import invoke
+        replies = iter(responses)
+        def call(name, args):
+            self.calls.append((name, args))
+            return next(replies)
+        return invoke(lambda: nullcontext(call), "execute", self.args)
+
+    def test_check_rotation(self):
+        result = self.run_calls(dict(self.check, mcp_ok=False), self.check, dict(status="ok"))
+        self.assertTrue(result["reconnected"])
+        self.assertEqual([c[0] for c in self.calls], ["check","check","execute"])
+        self.assertEqual(self.calls[-1][1]["run_id"], "r")
+
+    def test_never_retry_uncertain(self):
+        for reason in (dict(failure="mcp_budget"), dict(failure="lost"), dict(conflict="staged")):
+            self.assertFalse(self.run_calls(self.check, reason)["reconnected"])
+
+    def test_recheck(self):
+        for key in ("run", "sha256", "kernel_id"):
+            result = self.run_calls(self.check, self.expired, dict(self.check, **{key:"changed"}))
+            self.assertFalse(result["dispatched"])
+        self.assertEqual(self.run_calls(self.expired, self.expired)["failure"], "mcp_budget")
+        self.assertEqual(self.run_calls(dict(self.check, service_ok=False))["failure"], "service_budget")
+
+    def test_reuse_and_dead_transport(self):
+        from contextlib import contextmanager
+        from unittest.mock import Mock, patch
+        from mcp_client import Client
+        first = Mock(side_effect=[self.check, EOFError()])
+        second = Mock(side_effect=[self.check, EOFError()])
+        opened = []
+        @contextmanager
+        def connect(*args):
+            self.assertFalse(opened)
+            opened.append(first if not first.called else second)
+            try:
+                yield opened[0]
+            finally:
+                opened.clear()
+        with patch("mcp_client.connection", connect), Client("root","file") as client:
+            self.assertTrue(client.invoke("check", {})["service_ok"])
+            self.assertEqual(client.invoke("execute", self.args)["failure"], "execution_unknown")
+        self.assertFalse(opened)
+        self.assertEqual(first.call_count, 2)
+        self.assertEqual(second.call_count, 2)
+
+
+class PreflightTests(unittest.TestCase):
+    def test_deadlines(self):
+        from project_settings import time_budget
+        ready = dict(remaining=70, per_call_timeout=True)
+        result = time_budget(ready, 1200, 60, 210)
+        self.assertFalse(result["service_ok"])
+        self.assertFalse(result["mcp_ok"])
+        self.assertEqual(result["max_service_timeout"], 59)
+        ready["remaining"] += 1
+        result = time_budget(ready, 1200, 60, 211)
+        self.assertTrue(result["service_ok"] and result["mcp_ok"])
+
+    def test_older_server(self):
+        from project_settings import time_budget
+        self.assertFalse(time_budget(dict(remaining=300), 90, 30, None)["service_ok"])
+        self.assertTrue(time_budget(dict(remaining=300), 90, 90, None)["service_ok"])
+        self.assertEqual(time_budget(dict(remaining=60), 90, 30, None)["max_service_timeout"], 0)
+
+
+class PipeCleanupTests(unittest.TestCase):
+    def test_dead_stdio_closes_before_reconnect(self):
+        from unittest.mock import patch
+        from mcp_client import Client
+        with tempfile.TemporaryDirectory() as directory:
+            launcher = Path(directory)/"notebookctl"
+            launcher.write_text("""#!/usr/bin/env python3
+import json, sys
+for raw in sys.stdin:
+    msg = json.loads(raw)
+    if 'id' not in msg:
+        continue
+    result = {}
+    if msg['method']=='tools/call':
+        result = {'structuredContent':{'run':'same','mcp_ok':True}}
+    print(json.dumps({'id':msg['id'],'result':result}), flush=True)
+    if result:
+        break
+""")
+            launcher.chmod(0o700)
+            import subprocess
+            processes = []
+            popen = subprocess.Popen
+            def track(*args, **kwargs):
+                processes.append(popen(*args, **kwargs))
+                return processes[-1]
+            with patch("mcp_client.__file__", str(launcher)), patch("mcp_client.subprocess.Popen", track):
+                with Client(directory, "a.ipynb") as client:
+                    self.assertFalse(client.invoke("check", {})["reconnected"])
+                    processes[0].wait(timeout=5)
+                    self.assertTrue(client.invoke("check", {})["reconnected"])
+                    self.assertEqual(len(processes), 2)

@@ -25,3 +25,5 @@ nb=@NOTEBOOK@
 重启已停止服务前阅读两份技能的托管流程与恢复指南。昂贵步骤必须先获得执行授权。
 
 输出超限时检查 truncated、archive 和 archive_complete。只要执行完成就不要为了取回完整输出重跑。完整的 JSONL 留在超算，归档不完整时明确报告。用 validate 查询本项目实际限制。
+
+短单元可在 check 和 execute 两条命令末尾都加 `--timeout 60`，范围为 10 到 @WAIT@ 秒。执行时再加 `--run RUN_ID`。核对 service_ok 与 mcp_ok。客户端最多重连一次，仅限尚未发送。服务不足时不要强行缩短长任务或自动重启。结果未知时先查原运行记录。

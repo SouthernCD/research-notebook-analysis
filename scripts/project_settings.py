@@ -29,3 +29,15 @@ def normalize(config):
     opts.setdefault("remote_port", ports.get("remote", 18880))
     opts.setdefault("span", 100)
     return cfg
+
+
+def time_budget(info, limit, timeout, mcp_remaining):
+    """Conservative integer budgets. A running v1 broker only accepts its full limit."""
+    adjustable = bool(info.get("per_call_timeout"))
+    maximum = min(limit, info["remaining"] - 11)
+    if maximum < 10 or (not adjustable and maximum < limit):
+        maximum = 0
+    return dict(timeout=timeout, cell_limit=limit, mcp_remaining=mcp_remaining,
+                max_service_timeout=maximum,
+                service_ok=timeout <= maximum and (timeout == limit or adjustable),
+                mcp_ok=mcp_remaining is None or mcp_remaining > timeout + 150)

@@ -20,7 +20,7 @@ HOME = Path.home()
 DRIVE = HOME/"GoogleDrive"
 STATE = HOME/".local/state/research-jupyter"
 sys.path.insert(0, str(Path(os.getenv("HPC_SKILL", HOME/".agents/skills/remote-hpc-operator"))/"scripts"))
-from notebook_host import Host, require
+from notebook_host import Host, require, cell_budget
 
 
 def digest(data):
@@ -86,7 +86,12 @@ def document(content, options):
     raise RuntimeError("document endpoint unavailable")
 
 
-def dispatch(action, project, notebook, *args):
+def mcp_remaining():
+    start = os.environ.get("NOTEBOOK_MCP_START")
+    return int(3585 - (time.monotonic() - float(start))) if start else None
+
+
+def dispatch(action, project, notebook, *args, timeout=None, run_id=None):
     project = Path(project).resolve(strict=True)
     guard(project)
     path = (project/notebook).resolve(strict=True)
@@ -97,12 +102,15 @@ def dispatch(action, project, notebook, *args):
     from project_settings import normalize
     cfg = normalize(yaml.safe_load(settings))
     require(cfg["workspace"]["mode"]=="independent_agent", "independent mode only")
-    host = Host(cfg)
+    host = Host(cfg, checkout=project)
     limits = host.settings
     cfg["jupyter"].update(seconds=limits["seconds"],cell_timeout=limits["wait"],
                           idle_timeout=limits["idle_timeout"])
     if action == "validate":
-        return dict(project=cfg["project"]["id"], strategy=host.mode, **host.settings)
+        window = limits["seconds"] - limits["wait"] - 10
+        return dict(project=cfg["project"]["id"], strategy=host.mode, **host.settings,
+                    start_window=window, warnings=["short service start window"]
+                    if window < limits["seconds"]/4 else [])
     if action == "guides":
         cfg["jupyter"].setdefault("kernel", {})["kernelspec_name"] = host.settings["spec"]
         from guides import write
@@ -125,6 +133,10 @@ def dispatch(action, project, notebook, *args):
         if action == "disconnect":
             return {"lease":"released at end of each call"}
         require(action in ("execute","check","connect"), "unknown action")
+        try:
+            budget = cell_budget(limits["wait"], timeout)
+        except ValueError:
+            return dict(failure="invalid_timeout", dispatched=False, minimum=10, maximum=limits["wait"])
         require(path.stat().st_size<=limits["notebook_bytes"], "compact the notebook before opening")
         content = path.read_bytes()
         sha = digest(content)
@@ -135,7 +147,12 @@ def dispatch(action, project, notebook, *args):
         doc, port = document(content,cfg["jupyter"])
         request = dict(notebook=str(path.relative_to(project)),action="check")
         if action != "execute":
-            return dict(host.request(request), sha256=sha, document_port=port)
+            info = host.request(request)
+            left = mcp_remaining()
+            from project_settings import time_budget
+            info.update(sha256=sha, document_port=port,
+                        **time_budget(info, limits["wait"], budget, left))
+            return info
         cell_id, expected, kid = args
         require(sha==expected, "stale input")
         cell, = [c for c in doc["cells"] if c.get("id")==cell_id and c["cell_type"]=="code"]
@@ -143,9 +160,14 @@ def dispatch(action, project, notebook, *args):
         guard(project)
         require(content==path.read_bytes() and settings==config_file.read_bytes(),"input changed")
         request["output_budget"] = max(1024, limits["notebook_bytes"] - len(content) - 4096)
-        if time.monotonic()-float(os.environ["NOTEBOOK_MCP_START"])+limits["wait"]+150 >= 3585:
-            return {"failure":"MCP lifetime insufficient. Reconnect before executing."}
+        if mcp_remaining() <= budget + 150:
+            return dict(failure="mcp_budget", dispatched=False, timeout=budget)
+        request["timeout"] = budget
+        if run_id is not None:
+            request["run"] = run_id
         result = host.request(request)
+        if "failure" in result:
+            return result
         cell["outputs"] = result.pop("outputs")
         cell["execution_count"] = result["count"]
         staged = STATE/(secrets.token_hex(16)+".ipynb")
